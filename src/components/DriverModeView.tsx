@@ -106,18 +106,18 @@ export const DriverModeView: React.FC<DriverModeViewProps> = ({
     createdAt: 'Baru saja · 09:42',
     serviceId: 'apartemen',
     fleetId: 'pickup_bak',
-    pickup: MALANG_LOCATIONS[0], // Sumbersari
+    pickup: MALANG_LOCATIONS[0], // Kampus Unmer Malang (Bandulan / Dieng)
     dropoff: MALANG_LOCATIONS[7], // Sawojajar
     pickupFloor: 'Lantai 2 Tanpa Lift',
     dropoffFloor: 'Lantai 1 (Akses Mudah)',
-    distanceKm: 7.4,
-    durationMin: 23,
+    distanceKm: 7.1,
+    durationMin: 22,
     helpersCount: 1,
     packingBundle: true,
     insurance: true,
     cargoItems: ['Kasur', 'Kulkas', 'Kardus Pakaian'],
     cargoPhotoAttached: true,
-    driverNotes: 'Masuk gang depan Indomaret Sumbersari, butuh bantuan angkut kulkas 1 pintu.',
+    driverNotes: 'Masuk gang depan Kampus Unmer Jl. Terusan Dieng, butuh bantuan angkut kulkas 1 pintu.',
     discountAmount: 15000,
     paymentMethod: 'relokapay',
     baseFare: 115000,

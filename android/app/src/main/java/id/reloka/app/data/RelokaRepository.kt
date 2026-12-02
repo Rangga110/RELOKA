@@ -8,11 +8,11 @@ import kotlin.math.*
 object RelokaRepository {
 
     val malangLocations = listOf(
+        MalangLocation("unmer", "Kampus Unmer Malang (Bandulan / Dieng)", "Sukun, Malang", "Jl. Terusan Dieng No. 62, Pisang Candi, Kec. Sukun, Malang", 96f, 132f, -7.9711, 112.6079),
         MalangLocation("sumbersari", "Jl. Sumbersari (Area UB/UM)", "Lowokwaru, Malang", "Jl. Sumbersari Gg. III No. 18, Lowokwaru, Kota Malang", 132f, 94f, -7.9574, 112.6132),
         MalangLocation("suhat", "Jl. Soekarno-Hatta (Suhat)", "Lowokwaru, Malang", "Jl. Soekarno-Hatta Kav. 42, Mojolangu, Malang", 162f, 52f, -7.9421, 112.6204),
         MalangLocation("dinoyo", "Dinoyo / Unisma", "Lowokwaru, Malang", "Jl. MT. Haryono No. 193, Dinoyo, Kec. Lowokwaru, Malang", 92f, 66f, -7.9378, 112.6061),
         MalangLocation("tlogomas", "Tlogomas (Kampus UMM)", "Lowokwaru, Malang", "Jl. Raya Tlogomas No. 246, Tlogomas, Lowokwaru, Malang", 52f, 44f, -7.9218, 112.5965),
-        MalangLocation("unmer", "Kampus Unmer Malang (Bandulan)", "Sukun, Malang", "Jl. Terusan Dieng No. 62, Pisang Candi, Kec. Sukun, Malang", 96f, 132f, -7.9711, 112.6079),
         MalangLocation("sukun", "Sukun (Jl. S. Supriadi)", "Sukun, Malang", "Jl. S. Supriadi No. 88, Kec. Sukun, Kota Malang", 120f, 168f, -7.9912, 112.6194),
         MalangLocation("klojen", "Klojen / Alun-Alun Malang", "Klojen, Malang", "Jl. Basuki Rahmat No. 15, Kauman, Kec. Klojen, Malang", 178f, 128f, -7.9818, 112.6308),
         MalangLocation("sawojajar", "Perumahan Sawojajar", "Kedungkandang, Malang", "Jl. Danau Toba Blok E3 No. 11, Sawojajar, Malang", 278f, 124f, -7.9765, 112.6624),
@@ -31,21 +31,22 @@ object RelokaRepository {
     )
 
     val vouchers = listOf(
-        VoucherItem("MABAMALANG", "Diskon Mahasiswa Malang", "Potongan Rp 15.000 khusus KTM UB, UM, UMM & Unmer", false, 15000, null, 40000),
+        VoucherItem("UNMERHEMAT", "Prioritas Mahasiswa UNMER", "Potongan Rp 20.000 & jemput kilat khusus KTM Unmer", false, 20000, null, 35000),
+        VoucherItem("MABAMALANG", "Diskon Mahasiswa Malang", "Potongan Rp 15.000 khusus KTM Unmer, UB, UM & UMM", false, 15000, null, 40000),
         VoucherItem("AKHIRBULAN", "Pindahan Akhir Bulan Hemat", "Diskon 20% maks. Rp 25.000 semua armada pickup & van", true, 20, 25000, 60000),
         VoucherItem("SUHATHEMAT", "Promo Rute Lowokwaru - Suhat", "Potongan Rp 10.000 tanpa minimum transaksi", false, 10000, null, 18000)
     )
 
     val promoBanners = listOf(
-        PromoBanner("promo-mhs", "KHUSUS KTM AKTIF", "Diskon 30% Mahasiswa UB, UM, UMM & Unmer!", "Pakai kode MABAMALANG untuk pindahan kost tanpa ribet.", "MABAMALANG"),
+        PromoBanner("promo-mhs", "PRIORITAS MAHASISWA UNMER", "Diskon 35% & Jemput Kilat Area Unmer Bandulan!", "Khusus KTM Universitas Merdeka Malang. Pakai kode UNMERHEMAT.", "UNMERHEMAT"),
         PromoBanner("promo-packing", "PAKET LENGKAP", "Paket Pindahan Akhir Bulan Hemat", "Sudah termasuk kardus & bubble wrap. Kode AKHIRBULAN.", "AKHIRBULAN")
     )
 
     val popularRoutes = listOf(
+        PopularRoute("r4", "unmer", "klojen", "Bandulan (Unmer)", "Klojen", 3.9, 13, 65000, FleetId.BLIND_VAN),
+        PopularRoute("r5", "unmer", "suhat", "Terusan Dieng (Unmer)", "Soekarno-Hatta (Suhat)", 4.9, 16, 65000, FleetId.BLIND_VAN),
         PopularRoute("r1", "sukun", "dinoyo", "Sukun", "Dinoyo", 5.4, 18, 65000, FleetId.BLIND_VAN),
-        PopularRoute("r2", "sawojajar", "suhat", "Sawojajar", "Soekarno-Hatta (Suhat)", 7.2, 24, 115000, FleetId.PICKUP_BAK),
-        PopularRoute("r3", "sumbersari", "tlogomas", "Sumbersari (UB)", "Tlogomas (UMM)", 4.8, 15, 18000, FleetId.MOTOR_BOX),
-        PopularRoute("r4", "unmer", "klojen", "Bandulan (Unmer)", "Klojen", 3.9, 13, 65000, FleetId.BLIND_VAN)
+        PopularRoute("r2", "sawojajar", "suhat", "Sawojajar", "Soekarno-Hatta (Suhat)", 7.2, 24, 115000, FleetId.PICKUP_BAK)
     )
 
     val cargoVolumeItems = listOf(
@@ -62,10 +63,10 @@ object RelokaRepository {
 
     val defaultUser = UserProfile(
         name = "Raka Pratama",
-        email = "raka.pratama@student.ub.ac.id",
+        email = "raka.pratama@unmer.ac.id",
         phone = "0857-9012-3488",
-        campusOrJob = "Universitas Brawijaya (UB)",
-        nimOrId = "235150201111042",
+        campusOrJob = "Universitas Merdeka Malang (Unmer)",
+        nimOrId = "23041000142",
         ktmVerified = true
     )
 
@@ -85,23 +86,23 @@ object RelokaRepository {
             serviceId = ServiceId.KOST,
             fleetId = FleetId.BLIND_VAN,
             pickup = malangLocations[0],
-            dropoff = malangLocations[1],
+            dropoff = malangLocations[6],
             pickupFloor = "Lantai 2 Tanpa Lift",
             dropoffFloor = "Lantai 1 (Akses Mudah)",
-            distanceKm = 4.2,
-            durationMin = 14,
+            distanceKm = 3.9,
+            durationMin = 13,
             helpersCount = 1,
             packingBundle = true,
             insurance = true,
             cargoItems = listOf("Kasur", "Kardus Pakaian", "Meja Kerja"),
-            driverNotes = "Masuk gang depan Indomaret Sumbersari ya Mas.",
-            voucherCode = "MABAMALANG",
-            discountAmount = 15000,
+            driverNotes = "Masuk gang depan Kampus Unmer Jl. Terusan Dieng ya Mas.",
+            voucherCode = "UNMERHEMAT",
+            discountAmount = 20000,
             paymentMethod = PaymentMethod.RELOKAPAY,
             baseFare = 65000,
-            distanceFare = 9900,
+            distanceFare = 8600,
             addonsFare = 65000,
-            totalPrice = 124900,
+            totalPrice = 118600,
             status = OrderStatus.COMPLETED,
             driver = defaultDriver,
             rating = 5,
@@ -153,20 +154,20 @@ object RelokaRepository {
             role = "Bantuan Pelanggan · Respon Cepat",
             unread = 0,
             messages = listOf(
-                ChatMessage("cs1", ChatSender.DRIVER, "Selamat pagi Sobat Reloka! Verifikasi KTM UB kamu sudah aktif. Pakai kode MABAMALANG untuk diskon Rp 15.000.", "Kemarin")
+                ChatMessage("cs1", ChatSender.DRIVER, "Selamat pagi Sobat Reloka! Prioritas Verifikasi KTM Unmer Malang kamu sudah aktif. Pakai kode UNMERHEMAT untuk diskon Rp 20.000.", "Kemarin")
             )
         )
     )
 
     val initialWalletHistory = listOf(
         WalletTransaction("tx1", "Isi Saldo via QRIS", "29 Nov 2026 · 19:05", 300000),
-        WalletTransaction("tx2", "Cashback KTM Mahasiswa UB", "28 Nov 2026 · 15:10", 15000),
-        WalletTransaction("tx3", "Pembayaran Order #RLK-26118", "28 Nov 2026 · 14:20", -124900)
+        WalletTransaction("tx2", "Cashback Prioritas KTM Unmer Malang", "28 Nov 2026 · 15:10", 20000),
+        WalletTransaction("tx3", "Pembayaran Order #RLK-26118", "28 Nov 2026 · 14:20", -118600)
     )
 
     val initialSavedAddresses = listOf(
-        SavedAddress("addr1", "Kost Sumbersari", "sumbersari", "Kost Putra Melati, Kamar 2B (Gang III)", "Lantai 2 Tanpa Lift"),
-        SavedAddress("addr2", "Apartemen Begawan / Suhat", "suhat", "Tower A Lantai 8 Unit 812, Jl. Soekarno-Hatta", "Apartemen (Ada Lift)"),
+        SavedAddress("addr1", "Kost Terusan Dieng (Unmer)", "unmer", "Kost Putra Merdeka, Kamar 2B (Jl. Terusan Dieng Gg. II)", "Lantai 2 Tanpa Lift"),
+        SavedAddress("addr2", "Kost Sumbersari", "sumbersari", "Kost Melati, Kamar 4A (Gang III)", "Lantai 2 Tanpa Lift"),
         SavedAddress("addr3", "Rumah Keluarga Sawojajar", "sawojajar", "Jl. Danau Toba Blok E3 No. 11", "Lantai 1 (Akses Mudah)")
     )
 

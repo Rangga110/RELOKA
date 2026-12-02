@@ -242,7 +242,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 Mau pindahan ke mana hari ini?
               </p>
               <p className="truncate text-xs text-slate-500 dark:text-slate-400">
-                Cek tarif instan ke seluruh Malang Raya
+                Prioritas Mahasiswa UNMER · Tarif instan Malang Raya
               </p>
             </div>
           </div>
@@ -312,8 +312,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <h2 id="layanan-heading" className="text-base font-bold text-[#0F172A] dark:text-slate-100">
               Layanan Pindahan
             </h2>
-            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-              Armada siap 24 jam
+            <span className="text-xs font-medium text-[#2563EB] dark:text-blue-400">
+              Prioritas UNMER · 24 jam
             </span>
           </div>
 

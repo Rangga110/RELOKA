@@ -18,6 +18,7 @@ import {
   Coins,
   Link2,
   ShieldCheck,
+  LogOut,
 } from 'lucide-react';
 import { FLOOR_OPTIONS, MALANG_LOCATIONS } from '../data/relokaData';
 import {
@@ -46,6 +47,7 @@ interface ProfileScreenProps {
   onDeleteAddress: (id: string) => void;
   onBookFromAddress: (locationId: string) => void;
   onOpenSupportChat: () => void;
+  onSignOut?: () => void;
 }
 
 const FAQ_ITEMS = [
@@ -54,20 +56,20 @@ const FAQ_ITEMS = [
     a: 'Ya, tarif Reloka sudah transparan termasuk bensin di wilayah Malang Raya. Biaya parkir atau retribusi kompleks ditanggung sesuai kuitansi resmi.',
   },
   {
-    q: 'Bagaimana cara pakai diskon Mahasiswa KTM Malang?',
-    a: 'Akun dengan Verifikasi KTM Aktif otomatis bisa memakai kode promo MABAMALANG untuk potongan Rp 15.000 pada halaman checkout.',
+    q: 'Bagaimana cara pakai diskon Prioritas Mahasiswa UNMER?',
+    a: 'Akun dengan Verifikasi KTM UNMER Aktif otomatis bisa memakai kode promo UNMERHEMAT untuk potongan Rp 20.000 & jemput kilat area Terusan Dieng–Bandulan (atau MABAMALANG Rp 15.000).',
   },
   {
     q: 'Apakah bisa pesan pindahan mendadak hari ini?',
-    a: 'Bisa! Mitra armada Reloka aktif 24 jam di sekitar Lowokwaru, Sukun, Blimbing, Klojen, dan Sawojajar dengan rata-rata penjemputan 10 menit.',
+    a: 'Bisa! Mitra armada Reloka siaga 24 jam dengan prioritas area Kampus Unmer (Terusan Dieng & Bandulan), Sukun, Klojen, Lowokwaru, dan Sawojajar rata-rata tiba <8 menit.',
   },
 ];
 
 const CAMPUS_PRESETS = [
+  'Universitas Merdeka Malang (Unmer)',
   'Universitas Brawijaya (UB)',
   'Universitas Negeri Malang (UM)',
   'Universitas Muhammadiyah Malang (UMM)',
-  'Universitas Merdeka Malang (Unmer)',
   'Profesional Muda / Karyawan',
 ];
 
@@ -89,6 +91,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   onDeleteAddress,
   onBookFromAddress,
   onOpenSupportChat,
+  onSignOut,
 }) => {
   const [avatarFailed, setAvatarFailed] = useState(false);
   const [showKtmModal, setShowKtmModal] = useState(false);
@@ -109,7 +112,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
 
   // New Address Form
   const [newLabel, setNewLabel] = useState('');
-  const [newLocationId, setNewLocationId] = useState('sumbersari');
+  const [newLocationId, setNewLocationId] = useState('unmer');
   const [newDetail, setNewDetail] = useState('');
   const [newFloor, setNewFloor] = useState<FloorOption>('Lantai 1 (Akses Mudah)');
 
@@ -220,11 +223,13 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             <div className="min-w-0">
               <p className="truncate text-xs font-bold text-[#1E40AF] dark:text-blue-300">
                 {userProfile.ktmVerified
-                  ? 'Verifikasi KTM Mahasiswa Malang – Aktif'
+                  ? userProfile.campusOrJob.includes('Unmer')
+                    ? 'Prioritas KTM Mahasiswa UNMER – Aktif'
+                    : 'Verifikasi KTM Mahasiswa Malang – Aktif'
                   : 'Akun Reguler · Aktifkan KTM Mahasiswa'}
               </p>
               <p className="truncate text-[11px] text-blue-700 dark:text-blue-400">
-                {userProfile.campusOrJob} · Diskon s.d. 30% aktif
+                {userProfile.campusOrJob} · Diskon s.d. 35% & jemput kilat
               </p>
             </div>
           </div>
@@ -503,6 +508,17 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         </div>
       </section>
 
+      {onSignOut && (
+        <button
+          type="button"
+          onClick={onSignOut}
+          className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/40 text-xs font-bold text-rose-600 dark:text-rose-400 transition-colors hover:bg-rose-100 dark:hover:bg-rose-950/70 active:scale-[0.98]"
+        >
+          <LogOut className="h-4 w-4" />
+          Keluar dari Akun Google
+        </button>
+      )}
+
       {/* Edit Profile Modal */}
       {showEditProfile && (
         <div className="absolute inset-0 z-50 flex flex-col justify-end bg-slate-900/50 dark:bg-black/70 backdrop-blur-xs">
@@ -644,9 +660,9 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             </div>
 
             <p className="mt-3 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-              Keuntungan aktif hingga Desember 2027: diskon Rp 15.000 dengan kode{' '}
-              <span className="font-mono-code font-bold text-[#2563EB] dark:text-blue-400">MABAMALANG</span> dan
-              prioritas penjemputan area kampus Malang.
+              Keuntungan prioritas aktif hingga Desember 2027: potongan Rp 20.000 dengan kode{' '}
+              <span className="font-mono-code font-bold text-[#2563EB] dark:text-blue-400">UNMERHEMAT</span>{' '}
+              (atau <span className="font-mono-code font-bold text-[#2563EB] dark:text-blue-400">MABAMALANG</span>) dan prioritas penjemputan kilat area Terusan Dieng, Bandulan & kampus Malang.
             </p>
           </div>
         </div>

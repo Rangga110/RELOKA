@@ -29,6 +29,16 @@ export const ESCROW_CONTRACT_ADDRESS = '0x71C9E4a8B2109F4dC32e89A2184c92F09A4F';
 
 export const MALANG_LOCATIONS: MalangLocation[] = [
   {
+    id: 'unmer',
+    name: 'Kampus Unmer Malang (Bandulan / Dieng)',
+    area: 'Sukun, Malang',
+    address: 'Jl. Terusan Dieng No. 62, Pisang Candi, Kec. Sukun, Malang',
+    x: 96,
+    y: 132,
+    lat: -7.9711,
+    lng: 112.6079,
+  },
+  {
     id: 'sumbersari',
     name: 'Jl. Sumbersari (Area UB/UM)',
     area: 'Lowokwaru, Malang',
@@ -67,16 +77,6 @@ export const MALANG_LOCATIONS: MalangLocation[] = [
     y: 44,
     lat: -7.9218,
     lng: 112.5965,
-  },
-  {
-    id: 'unmer',
-    name: 'Kampus Unmer Malang (Bandulan)',
-    area: 'Sukun, Malang',
-    address: 'Jl. Terusan Dieng No. 62, Pisang Candi, Kec. Sukun, Malang',
-    x: 96,
-    y: 132,
-    lat: -7.9711,
-    lng: 112.6079,
   },
   {
     id: 'sukun',
@@ -238,9 +238,17 @@ export const CARGO_CHIPS = [
 
 export const VOUCHERS: VoucherItem[] = [
   {
+    code: 'UNMERHEMAT',
+    title: 'Prioritas Mahasiswa UNMER Malang',
+    description: 'Potongan spesial Rp 20.000 & jemput kilat untuk mahasiswa Unmer (Dieng/Bandulan)',
+    discountType: 'flat',
+    amount: 20000,
+    minOrder: 35000,
+  },
+  {
     code: 'MABAMALANG',
     title: 'Diskon Mahasiswa Malang',
-    description: 'Potongan langsung Rp 15.000 untuk mahasiswa UB, UM, UMM & Unmer',
+    description: 'Potongan langsung Rp 15.000 untuk mahasiswa Unmer, UB, UM & UMM',
     discountType: 'flat',
     amount: 15000,
     minOrder: 40000,
@@ -267,10 +275,10 @@ export const VOUCHERS: VoucherItem[] = [
 export const PROMO_BANNERS: PromoBanner[] = [
   {
     id: 'promo-mhs',
-    kicker: 'KHUSUS KTM AKTIF',
-    title: 'Diskon 30% Mahasiswa UB, UM, UMM & Unmer!',
-    subtitle: 'Pakai kode MABAMALANG untuk pindahan kost tanpa ribet.',
-    voucherCode: 'MABAMALANG',
+    kicker: 'PRIORITAS MAHASISWA UNMER',
+    title: 'Diskon 35% & Jemput Kilat Area Unmer Bandulan!',
+    subtitle: 'Khusus KTM Universitas Merdeka Malang di Terusan Dieng & Sukun. Pakai kode UNMERHEMAT.',
+    voucherCode: 'UNMERHEMAT',
     imageUrl: PROMO_STUDENT_IMG,
     gradientClass: 'from-blue-950/90 via-blue-900/65 to-blue-800/20',
   },
@@ -286,6 +294,28 @@ export const PROMO_BANNERS: PromoBanner[] = [
 ];
 
 export const POPULAR_ROUTES: PopularRoute[] = [
+  {
+    id: 'route-unmer-klojen',
+    fromId: 'unmer',
+    toId: 'klojen',
+    fromLabel: 'Bandulan (Unmer)',
+    toLabel: 'Klojen',
+    distanceKm: 3.9,
+    durationMin: 13,
+    startingPrice: 65000,
+    recommendedFleet: 'blind_van',
+  },
+  {
+    id: 'route-unmer-suhat',
+    fromId: 'unmer',
+    toId: 'suhat',
+    fromLabel: 'Terusan Dieng (Unmer)',
+    toLabel: 'Soekarno-Hatta (Suhat)',
+    distanceKm: 4.9,
+    durationMin: 16,
+    startingPrice: 65000,
+    recommendedFleet: 'blind_van',
+  },
   {
     id: 'route-sukun-dinoyo',
     fromId: 'sukun',
@@ -307,28 +337,6 @@ export const POPULAR_ROUTES: PopularRoute[] = [
     durationMin: 24,
     startingPrice: 115000,
     recommendedFleet: 'pickup_bak',
-  },
-  {
-    id: 'route-sumbersari-umm',
-    fromId: 'sumbersari',
-    toId: 'tlogomas',
-    fromLabel: 'Sumbersari (UB)',
-    toLabel: 'Tlogomas (UMM)',
-    distanceKm: 4.8,
-    durationMin: 15,
-    startingPrice: 18000,
-    recommendedFleet: 'motor_box',
-  },
-  {
-    id: 'route-unmer-klojen',
-    fromId: 'unmer',
-    toId: 'klojen',
-    fromLabel: 'Bandulan (Unmer)',
-    toLabel: 'Klojen',
-    distanceKm: 3.9,
-    durationMin: 13,
-    startingPrice: 65000,
-    recommendedFleet: 'blind_van',
   },
 ];
 
@@ -358,25 +366,25 @@ export const INITIAL_ORDERS: OrderRecord[] = [
     createdAt: '28 Nov 2026 · 14:20',
     serviceId: 'kost',
     fleetId: 'blind_van',
-    pickup: MALANG_LOCATIONS[0], // Sumbersari
-    dropoff: MALANG_LOCATIONS[1], // Suhat
+    pickup: MALANG_LOCATIONS[0], // Kampus Unmer Malang (Bandulan)
+    dropoff: MALANG_LOCATIONS[6], // Klojen
     pickupFloor: 'Lantai 2 Tanpa Lift',
     dropoffFloor: 'Lantai 1 (Akses Mudah)',
-    distanceKm: 4.2,
-    durationMin: 14,
+    distanceKm: 3.9,
+    durationMin: 13,
     helpersCount: 1,
     packingBundle: true,
     insurance: true,
     cargoItems: ['Kasur', 'Kardus Pakaian', 'Meja Kerja'],
     cargoPhotoAttached: true,
-    driverNotes: 'Masuk gang depan Indomaret Sumbersari ya Mas.',
-    voucherCode: 'MABAMALANG',
-    discountAmount: 15000,
+    driverNotes: 'Masuk gang depan Kampus Unmer Jl. Terusan Dieng ya Mas.',
+    voucherCode: 'UNMERHEMAT',
+    discountAmount: 20000,
     paymentMethod: 'relokapay',
     baseFare: 65000,
-    distanceFare: 9900,
+    distanceFare: 8600,
     addonsFare: 65000,
-    totalPrice: 124900,
+    totalPrice: 118600,
     status: 'completed',
     driver: SECONDARY_DRIVER,
     rating: 5,
@@ -471,7 +479,7 @@ export const INITIAL_CHAT_THREADS: ChatThread[] = [
       {
         id: 'cs1',
         sender: 'driver',
-        text: 'Selamat pagi Sobat Reloka! Verifikasi KTM UB kamu sudah aktif. Jangan lupa pakai kode MABAMALANG untuk diskon Rp 15.000.',
+        text: 'Selamat pagi Sobat Reloka! Prioritas Verifikasi KTM Unmer Malang kamu sudah aktif. Jangan lupa pakai kode UNMERHEMAT untuk diskon Rp 20.000 & jemput kilat area Bandulan–Dieng.',
         timestamp: 'Kemarin',
       },
     ],
@@ -488,16 +496,16 @@ export const INITIAL_WALLET_HISTORY: WalletTransaction[] = [
   },
   {
     id: 'tx-2',
-    title: 'Cashback KTM Mahasiswa UB',
+    title: 'Cashback Prioritas KTM Unmer Malang',
     date: '28 Nov 2026 · 15:10',
-    amount: 15000,
+    amount: 20000,
     type: 'cashback',
   },
   {
     id: 'tx-3',
     title: 'Pembayaran Order #RLK-26118',
     date: '28 Nov 2026 · 14:20',
-    amount: -124900,
+    amount: -118600,
     type: 'payment',
   },
 ];
@@ -505,15 +513,15 @@ export const INITIAL_WALLET_HISTORY: WalletTransaction[] = [
 export const INITIAL_NOTIFICATIONS: NotificationItem[] = [
   {
     id: 'n1',
-    title: 'Promo Pindahan Akhir Bulan!',
-    body: 'Nikmati diskon 20% hingga Rp 25.000 pakai kode AKHIRBULAN.',
+    title: 'Prioritas KTM UNMER Aktif!',
+    body: 'Nikmati diskon Rp 20.000 & jemput kilat area Terusan Dieng–Bandulan pakai kode UNMERHEMAT.',
     time: '15 mnt lalu',
     unread: true,
   },
   {
     id: 'n2',
-    title: 'Verifikasi KTM UB Berhasil',
-    body: 'Akun mahasiswa aktif! Kode MABAMALANG siap dipakai.',
+    title: 'Verifikasi Mahasiswa Unmer Malang Berhasil',
+    body: 'Akun prioritas Universitas Merdeka Malang aktif! Kode UNMERHEMAT & MABAMALANG siap dipakai.',
     time: '2 jam lalu',
     unread: true,
   },
@@ -529,17 +537,17 @@ export const INITIAL_NOTIFICATIONS: NotificationItem[] = [
 export const INITIAL_SAVED_ADDRESSES: SavedAddress[] = [
   {
     id: 'addr-1',
-    label: 'Kost Sumbersari',
-    locationId: 'sumbersari',
-    detail: 'Kost Putra Melati, Kamar 2B (Gang III)',
+    label: 'Kost Terusan Dieng (Unmer)',
+    locationId: 'unmer',
+    detail: 'Kost Putra Merdeka, Kamar 2B (Jl. Terusan Dieng Gg. II)',
     floor: 'Lantai 2 Tanpa Lift',
   },
   {
     id: 'addr-2',
-    label: 'Apartemen Begawan / Suhat',
-    locationId: 'suhat',
-    detail: 'Tower A Lantai 8 Unit 812, Jl. Soekarno-Hatta',
-    floor: 'Apartemen (Ada Lift)',
+    label: 'Kost Sumbersari',
+    locationId: 'sumbersari',
+    detail: 'Kost Melati, Kamar 4A (Gang III)',
+    floor: 'Lantai 2 Tanpa Lift',
   },
   {
     id: 'addr-3',

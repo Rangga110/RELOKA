@@ -1,14 +1,15 @@
 import React, { useState } from 'react';
 import {
-  ArrowLeft,
+  AlertCircle,
   Bot,
   Camera,
+  Loader2,
   Send,
   Sparkles,
   Truck,
   X,
 } from 'lucide-react';
-import { FLEET_OPTIONS, MALANG_LOCATIONS, calculateRouteMetrics, computeOrderPricing, formatRupiah } from '../data/relokaData';
+import { apiFetch } from '../lib/apiClient';
 import { FleetId } from '../types/reloka';
 
 interface RelokaAIChatModalProps {
@@ -25,13 +26,13 @@ interface AIMessage {
   id: string;
   role: 'assistant' | 'user';
   text: string;
-  actionType?: 'scanner' | 'book_suhat' | 'book_pickup';
+  actionType?: 'none' | 'scanner' | 'book_suhat' | 'book_pickup';
   timestamp: string;
 }
 
 const QUICK_PROMPTS = [
+  'Estimasi biaya dari Unmer Bandulan',
   'Checklist packing pindahan kost',
-  'Estimasi biaya Sumbersari → Suhat',
   'Tips pindahan saat hujan di Malang',
   'Blind Van vs Pickup Bak?',
 ];
@@ -47,86 +48,71 @@ export const RelokaAIChatModal: React.FC<RelokaAIChatModalProps> = ({
       role: 'assistant',
       text: 'Halo! Saya RelokaAI, asisten pintar pindahanmu di Malang. Tanya saya soal checklist packing, estimasi tarif rute Malang, prediksi cuaca, atau pilih armada yang pas!',
       actionType: 'scanner',
-      timestamp: '09:42',
+      timestamp: 'Sekarang',
     },
   ]);
   const [input, setInput] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
 
-  const buildSmartReply = (query: string): Omit<AIMessage, 'id' | 'role' | 'timestamp'> => {
-    const q = query.toLowerCase();
-
-    if (q.includes('checklist') || q.includes('packing') || q.includes('kardus')) {
-      return {
-        text: 'Checklist Packing Anak Kost Malang:\n1. Pisahkan barang elektronik & charger pakai bubble wrap.\n2. Lipat baju langsung di koper/kardus besar & beri label nama kamar.\n3. Kosongkan dispenser/kulkas min. 3 jam sebelum armada datang.\n4. Pakai Berita Acara Digital On-Chain saat muat barang biar aman!',
-        actionType: 'scanner',
-      };
-    }
-
-    if (q.includes('sumbersari') || q.includes('suhat') || q.includes('biaya') || q.includes('tarif') || q.includes('estimasi')) {
-      const pickup = MALANG_LOCATIONS[0];
-      const dropoff = MALANG_LOCATIONS[1];
-      const metrics = calculateRouteMetrics(pickup, dropoff);
-      const van = FLEET_OPTIONS[1];
-      const est = computeOrderPricing({
-        fleet: van,
-        distanceKm: metrics.distanceKm,
-        helpersCount: 0,
-        packingBundle: false,
-        insurance: true,
-        voucherCode: 'MABAMALANG',
-      });
-      return {
-        text: `Estimasi rute Sumbersari → Soekarno-Hatta (${metrics.distanceKm} km · ~${metrics.durationMin} mnt):\n• Blind Van: ${formatRupiah(est.totalPrice)} (sudah termasuk diskon MABAMALANG Rp 15.000 & asuransi).\n• Jam paling lancar: 09.00–11.00 WIB sebelum macet Suhat sore.`,
-        actionType: 'book_suhat',
-      };
-    }
-
-    if (q.includes('hujan') || q.includes('cuaca') || q.includes('macet')) {
-      return {
-        text: 'Tips Pindahan Saat Musim Hujan di Malang:\n• Area Lowokwaru & Dinoyo sering hujan lokal mulai pukul 14.30 WIB.\n• Pilih armada tertutup (Blind Van) agar kasur & kardus pakaian tidak basah.\n• Jika bawa kulkas/lemari pakai Pickup Bak, pastikan aktifkan opsi Paket Kardus & Terpal Anti-Air.',
-        actionType: 'book_suhat',
-      };
-    }
-
-    if (q.includes('blind van') || q.includes('pickup') || q.includes('armada')) {
-      return {
-        text: 'Perbedaan cepat armada favorit Malang:\n• Blind Van (Rp 65rb): muat kasur lipat, meja belajar, koper & 6 kardus — tertutup rapat anti hujan.\n• Pickup Bak (Rp 115rb): wajib kalau ada kulkas, mesin cuci, lemari 2 pintu, atau springbed Queen.\nKamu juga bisa foto kamarmu via Scan Barang AI!',
-        actionType: 'scanner',
-      };
-    }
-
-    return {
-      text: 'Siap membantu! Untuk estimasi paling akurat, kamu bisa ketuk tombol Scan Barang via AI di bawah atau langsung hitung rute Sumbersari, Dinoyo, Sawojajar, hingga Sukun.',
-      actionType: 'scanner',
-    };
-  };
-
-  const handleSend = (textOverride?: string) => {
+  const handleSend = async (textOverride?: string) => {
     const content = (textOverride ?? input).trim();
-    if (!content) return;
+    if (!content || isLoading) return;
+
+    const nowLabel = new Date().toLocaleTimeString('id-ID', {
+      hour: '2-digit',
+      minute: '2-digit',
+    });
 
     const userMsg: AIMessage = {
       id: `u-${Date.now()}`,
       role: 'user',
       text: content,
-      timestamp: '09:43',
+      timestamp: nowLabel,
     };
+
+    const nextHistory = messages.map((m) => ({
+      role: m.role,
+      text: m.text,
+    }));
+
     setMessages((prev) => [...prev, userMsg]);
     if (!textOverride) setInput('');
+    setIsLoading(true);
+    setErrorMsg('');
 
-    setTimeout(() => {
-      const smart = buildSmartReply(content);
+    try {
+      const data = await apiFetch<{
+        reply: string;
+        actionType: 'none' | 'scanner' | 'book_suhat' | 'book_pickup';
+      }>('/api/ai/chat', {
+        method: 'POST',
+        body: JSON.stringify({
+          message: content,
+          history: nextHistory,
+        }),
+      });
+
+      const replyTime = new Date().toLocaleTimeString('id-ID', {
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+
       setMessages((prev) => [
         ...prev,
         {
           id: `a-${Date.now()}`,
           role: 'assistant',
-          text: smart.text,
-          actionType: smart.actionType,
-          timestamp: '09:43',
+          text: data.reply,
+          actionType: data.actionType,
+          timestamp: replyTime,
         },
       ]);
-    }, 350);
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'RelokaAI sedang tidak dapat dihubungi.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -141,7 +127,7 @@ export const RelokaAIChatModal: React.FC<RelokaAIChatModalProps> = ({
             <div>
               <p className="text-sm font-bold text-[#0F172A] dark:text-slate-100">RelokaAI Assistant</p>
               <p className="text-[11px] font-medium text-[#2563EB] dark:text-blue-400">
-                Powered by AI · Spesialis Pindahan Malang
+                Gemini AI · Spesialis Pindahan Malang
               </p>
             </div>
           </div>
@@ -204,11 +190,43 @@ export const RelokaAIChatModal: React.FC<RelokaAIChatModalProps> = ({
                       Pesan Rute Sumbersari → Suhat
                     </button>
                   )}
+
+                  {!isUser && msg.actionType === 'book_pickup' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClose();
+                        onStartQuickBooking({
+                          fleetId: 'pickup_bak',
+                        });
+                      }}
+                      className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#F59E0B] px-3 py-2 text-[11px] font-bold text-white"
+                    >
+                      <Truck className="h-3.5 w-3.5" />
+                      Pesan Armada Pickup Bak
+                    </button>
+                  )}
                 </div>
                 <span className="mt-1 px-1 text-[10px] text-slate-400">{msg.timestamp}</span>
               </div>
             );
           })}
+
+          {isLoading && (
+            <div className="flex items-start">
+              <div className="flex items-center gap-2 rounded-2xl rounded-bl-sm border border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-xs font-medium text-slate-500 dark:text-slate-300 shadow-xs">
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-[#2563EB]" />
+                <span>RelokaAI sedang menyiapkan jawaban...</span>
+              </div>
+            </div>
+          )}
+
+          {errorMsg && (
+            <div className="flex items-start gap-2 rounded-2xl border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/50 px-3.5 py-2.5 text-xs font-medium text-rose-700 dark:text-rose-300">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>{errorMsg}</span>
+            </div>
+          )}
         </div>
 
         {/* Quick Prompts + Composer */}
@@ -218,8 +236,9 @@ export const RelokaAIChatModal: React.FC<RelokaAIChatModalProps> = ({
               <button
                 key={prompt}
                 type="button"
+                disabled={isLoading}
                 onClick={() => handleSend(prompt)}
-                className="shrink-0 flex items-center gap-1 rounded-xl border border-blue-100 dark:border-blue-900 bg-blue-50/70 dark:bg-blue-950/50 px-2.5 py-1.5 text-[11px] font-semibold text-[#2563EB] dark:text-blue-300 whitespace-nowrap"
+                className="shrink-0 flex items-center gap-1 rounded-xl border border-blue-100 dark:border-blue-900 bg-blue-50/70 dark:bg-blue-950/50 px-2.5 py-1.5 text-[11px] font-semibold text-[#2563EB] dark:text-blue-300 whitespace-nowrap disabled:opacity-50"
               >
                 <Sparkles className="h-3 w-3 shrink-0" />
                 {prompt}
@@ -238,13 +257,15 @@ export const RelokaAIChatModal: React.FC<RelokaAIChatModalProps> = ({
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
+              disabled={isLoading}
               placeholder="Tanya tarif, packing, atau cuaca Malang..."
-              className="h-11 flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 text-xs text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-[#2563EB] focus:bg-white dark:focus:bg-slate-800 focus:outline-none"
+              className="h-11 flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 text-xs text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-[#2563EB] focus:bg-white dark:focus:bg-slate-800 focus:outline-none disabled:opacity-60"
             />
             <button
               type="submit"
+              disabled={isLoading || !input.trim()}
               aria-label="Kirim pertanyaan"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#2563EB] text-white active:scale-95"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#2563EB] text-white active:scale-95 disabled:opacity-50"
             >
               <Send className="h-4 w-4" />
             </button>

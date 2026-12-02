@@ -1,6 +1,8 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
+  AlertCircle,
   ArrowLeft,
+  Loader2,
   ArrowUpDown,
   MapPin,
   Flag,
@@ -40,9 +42,10 @@ import {
   computeOrderPricing,
   formatRupiah,
   generateTxHash,
-  getAIRouteInsight,
 } from '../data/relokaData';
+import { apiFetch } from '../lib/apiClient';
 import {
+  AIRouteInsight,
   BlockchainNetwork,
   FleetId,
   FloorOption,
@@ -102,8 +105,8 @@ export const BookingFlowModal: React.FC<BookingFlowModalProps> = ({
   const [serviceId, setServiceId] = useState<ServiceId>(defaultService.id);
 
   // Step 1: Route & Schedule
-  const [pickupId, setPickupId] = useState<string>(initialPreset?.pickupId || 'sumbersari');
-  const [dropoffId, setDropoffId] = useState<string>(initialPreset?.dropoffId || 'suhat');
+  const [pickupId, setPickupId] = useState<string>(initialPreset?.pickupId || 'unmer');
+  const [dropoffId, setDropoffId] = useState<string>(initialPreset?.dropoffId || 'klojen');
   const [pickupFloor, setPickupFloor] = useState<FloorOption>('Lantai 2 Tanpa Lift');
   const [dropoffFloor, setDropoffFloor] = useState<FloorOption>('Lantai 1 (Akses Mudah)');
   const [isScheduled, setIsScheduled] = useState(false);
@@ -158,10 +161,41 @@ export const BookingFlowModal: React.FC<BookingFlowModalProps> = ({
     [pickupLoc, dropoffLoc]
   );
 
-  const aiInsight = useMemo(
-    () => getAIRouteInsight(pickupLoc, dropoffLoc),
-    [pickupLoc, dropoffLoc]
-  );
+  const [aiInsight, setAiInsight] = useState<AIRouteInsight | null>(null);
+  const [aiInsightLoading, setAiInsightLoading] = useState<boolean>(true);
+  const [aiInsightError, setAiInsightError] = useState<string>('');
+
+  useEffect(() => {
+    let active = true;
+    setAiInsightLoading(true);
+    setAiInsightError('');
+
+    apiFetch<AIRouteInsight>('/api/ai/route-insight', {
+      method: 'POST',
+      body: JSON.stringify({
+        pickupName: pickupLoc.name,
+        pickupArea: pickupLoc.area,
+        dropoffName: dropoffLoc.name,
+        dropoffArea: dropoffLoc.area,
+        distanceKm: routeMetrics.distanceKm,
+        durationMin: routeMetrics.durationMin,
+      }),
+    })
+      .then((data) => {
+        if (!active) return;
+        setAiInsight(data);
+        setAiInsightLoading(false);
+      })
+      .catch((err: any) => {
+        if (!active) return;
+        setAiInsightError(err?.message || 'Prediksi RelokaAI sedang tidak tersedia.');
+        setAiInsightLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [pickupLoc.id, dropoffLoc.id, pickupLoc.name, pickupLoc.area, dropoffLoc.name, dropoffLoc.area, routeMetrics.distanceKm, routeMetrics.durationMin]);
 
   const selectedFleet = FLEET_OPTIONS.find((f) => f.id === fleetId) || FLEET_OPTIONS[1];
 
@@ -199,7 +233,7 @@ export const BookingFlowModal: React.FC<BookingFlowModalProps> = ({
     const found = VOUCHERS.find((v) => v.code === code);
     if (!found) {
       setAppliedVoucher('');
-      setVoucherFeedback('Kode promo tidak ditemukan. Coba MABAMALANG atau AKHIRBULAN.');
+      setVoucherFeedback('Kode promo tidak ditemukan. Coba UNMERHEMAT atau MABAMALANG.');
       return;
     }
     if (pricing.subtotal < found.minOrder) {
@@ -351,32 +385,49 @@ export const BookingFlowModal: React.FC<BookingFlowModalProps> = ({
                   <Sparkles className="h-3.5 w-3.5 text-[#F59E0B]" />
                   <span>RelokaAI · Prediksi Rute & Cuaca</span>
                 </div>
-                <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">
-                  Lalu lintas: {aiInsight.riskLevel}
-                </span>
+                {aiInsight && !aiInsightLoading && !aiInsightError && (
+                  <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">
+                    Lalu lintas: {aiInsight.riskLevel}
+                  </span>
+                )}
               </div>
-              <p className="mt-1.5 text-xs leading-relaxed font-medium text-[#0F172A] dark:text-slate-100">
-                {aiInsight.headline}
-              </p>
-              <div className="mt-2 flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-blue-100/80 dark:border-slate-800">
-                <div className="flex items-center gap-1.5 text-[11px] text-slate-600 dark:text-slate-300">
-                  <CloudRain className="h-3.5 w-3.5 text-[#2563EB] dark:text-blue-400 shrink-0" />
-                  <span>{aiInsight.weatherNote}</span>
+
+              {aiInsightLoading ? (
+                <div className="mt-2 flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[#2563EB]" />
+                  <span>Menganalisis rute & cuaca Malang dengan Gemini AI...</span>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setFleetId(aiInsight.recommendedFleet);
-                    setIsScheduled(true);
-                    setScheduledSlot(aiInsight.recommendedSchedule);
-                    setAiAppliedFeedback(true);
-                    setTimeout(() => setAiAppliedFeedback(false), 2200);
-                  }}
-                  className="shrink-0 rounded-lg bg-[#2563EB] px-2.5 py-1 text-[11px] font-bold text-white active:scale-95"
-                >
-                  {aiAppliedFeedback ? 'Saran Diterapkan' : 'Terapkan Saran AI'}
-                </button>
-              </div>
+              ) : aiInsightError ? (
+                <div className="mt-2 flex items-start gap-2 text-xs font-medium text-rose-600 dark:text-rose-400">
+                  <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                  <span>{aiInsightError}</span>
+                </div>
+              ) : aiInsight ? (
+                <>
+                  <p className="mt-1.5 text-xs leading-relaxed font-medium text-[#0F172A] dark:text-slate-100">
+                    {aiInsight.headline}
+                  </p>
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-blue-100/80 dark:border-slate-800">
+                    <div className="flex items-center gap-1.5 text-[11px] text-slate-600 dark:text-slate-300">
+                      <CloudRain className="h-3.5 w-3.5 text-[#2563EB] dark:text-blue-400 shrink-0" />
+                      <span>{aiInsight.weatherNote}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFleetId(aiInsight.recommendedFleet);
+                        setIsScheduled(true);
+                        setScheduledSlot(aiInsight.recommendedSchedule);
+                        setAiAppliedFeedback(true);
+                        setTimeout(() => setAiAppliedFeedback(false), 2200);
+                      }}
+                      className="shrink-0 rounded-lg bg-[#2563EB] px-2.5 py-1 text-[11px] font-bold text-white active:scale-95"
+                    >
+                      {aiAppliedFeedback ? 'Saran Diterapkan' : 'Terapkan Saran AI'}
+                    </button>
+                  </div>
+                </>
+              ) : null}
             </div>
 
             {/* Route Inputs Card */}
@@ -841,7 +892,7 @@ export const BookingFlowModal: React.FC<BookingFlowModalProps> = ({
                   type="text"
                   value={voucherInput}
                   onChange={(e) => setVoucherInput(e.target.value)}
-                  placeholder="Masukkan kode (cth: MABAMALANG)"
+                  placeholder="Masukkan kode (cth: UNMERHEMAT)"
                   className="font-mono-code h-11 flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 text-xs font-semibold uppercase text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-[#2563EB] focus:bg-white dark:focus:bg-slate-800 focus:outline-none"
                 />
                 <button
