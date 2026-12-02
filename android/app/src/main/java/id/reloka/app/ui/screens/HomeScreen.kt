@@ -1,16 +1,14 @@
 package id.reloka.app.ui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -24,159 +22,273 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.reloka.app.data.RelokaRepository
-import id.reloka.app.model.FleetId
-import id.reloka.app.model.OrderRecord
-import id.reloka.app.model.ServiceId
-import id.reloka.app.ui.theme.*
-import id.reloka.app.viewmodel.RelokaUiState
+import id.reloka.app.model.*
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     state: RelokaUiState,
     activeOrder: OrderRecord?,
     onToggleDarkMode: () -> Unit,
-    onLocationSelected: (id.reloka.app.model.MalangLocation) -> Unit,
-    onTopUp: (Int) -> Unit,
-    onStartBooking: (ServiceId, id.reloka.app.model.FleetId, String, String, String) -> Unit,
+    onLocationSelected: (String) -> Unit,
+    onTopUp: (Long) -> Unit,
+    onStartBooking: (ServiceId, FleetId?, String?, String?, String?) -> Unit,
     onOpenVolumeCalculator: () -> Unit,
-    onOpenTracking: (String) -> Unit
+    onOpenAIScanner: () -> Unit = {},
+    onOpenAIChat: () -> Unit = {},
+    onOpenTracking: (String) -> Unit,
+    onMarkNotificationsRead: () -> Unit = {}
 ) {
-    var showLocationSheet by remember { mutableStateOf(false) }
-    var showTopUpSheet by remember { mutableStateOf(false) }
-    var showHistorySheet by remember { mutableStateOf(false) }
+    var showLocationDialog by remember { mutableStateOf(false) }
+    var showNotifDialog by remember { mutableStateOf(false) }
+    var showTopUpDialog by remember { mutableStateOf(false) }
+    var showHistoryDialog by remember { mutableStateOf(false) }
+
+    val currentLocation = RelokaRepository.malangLocations.find { it.id == state.currentLocationId }
+        ?: RelokaRepository.malangLocations.first()
+    val unreadCount = state.notifications.count { it.unread }
 
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        contentPadding = PaddingValues(bottom = 96.dp)
     ) {
-        // Header + Location
+        // Header Gradient Card
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Halo, Sobat Reloka!",
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontWeight = FontWeight.Medium
-                    )
-                    Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable { showLocationSheet = true }
-                            .padding(vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(Icons.Default.LocationOn, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text(
-                            text = "${state.currentLocation.name.substringBefore(" (")}, ${state.currentLocation.area}",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
-                    }
-                }
-
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    IconButton(
-                        onClick = onToggleDarkMode,
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(MaterialTheme.colorScheme.surface)
-                    ) {
-                        Icon(
-                            imageVector = if (state.isDarkMode) Icons.Default.LightMode else Icons.Default.DarkMode,
-                            contentDescription = "Mode Gelap / Terang",
-                            tint = if (state.isDarkMode) RelokaAmber else MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                    IconButton(
-                        onClick = { showHistorySheet = true },
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(MaterialTheme.colorScheme.surface)
-                    ) {
-                        Icon(Icons.Default.Notifications, contentDescription = "Notifikasi", tint = MaterialTheme.colorScheme.onSurface)
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(12.dp))
-
-            // RelokaPay Card
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(Brush.linearGradient(listOf(Color(0xFF1D4ED8), RelokaBlueDark)))
-                    .padding(16.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(Color(0xFF1D4ED8), Color(0xFF2563EB))
+                        ),
+                        shape = RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)
+                    )
+                    .padding(horizontal = 16.dp, vertical = 18.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.AccountBalanceWallet, contentDescription = null, tint = Color(0xFFDBEAFE), modifier = Modifier.size(14.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("RelokaPay", fontSize = 12.sp, color = Color(0xFFDBEAFE), fontWeight = FontWeight.SemiBold)
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Halo, ${state.userProfile.name.substringBefore(" ")}!",
+                                color = Color.White,
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Surface(
+                                color = Color.White.copy(alpha = 0.16f),
+                                shape = RoundedCornerShape(50),
+                                modifier = Modifier.clickable { showLocationDialog = true }
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Default.LocationOn,
+                                        contentDescription = null,
+                                        tint = Color(0xFFFBBF24),
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Text(
+                                        text = currentLocation.name,
+                                        color = Color.White,
+                                        fontSize = 11.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Icon(
+                                        Icons.Default.KeyboardArrowDown,
+                                        contentDescription = null,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                }
+                            }
                         }
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = RelokaRepository.formatRupiah(state.walletBalance),
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = RelokaWhite
-                        )
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            IconButton(
+                                onClick = onToggleDarkMode,
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.White.copy(alpha = 0.16f))
+                            ) {
+                                Icon(
+                                    imageVector = if (state.isDarkMode) Icons.Default.LightMode else Icons.Default.DarkMode,
+                                    contentDescription = "Mode Tema",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+
+                            Box {
+                                IconButton(
+                                    onClick = { showNotifDialog = true },
+                                    modifier = Modifier
+                                        .size(40.dp)
+                                        .clip(CircleShape)
+                                        .background(Color.White.copy(alpha = 0.16f))
+                                ) {
+                                    Icon(
+                                        Icons.Default.Notifications,
+                                        contentDescription = "Notifikasi",
+                                        tint = Color.White,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                                if (unreadCount > 0) {
+                                    Box(
+                                        modifier = Modifier
+                                            .align(Alignment.TopEnd)
+                                            .size(16.dp)
+                                            .clip(CircleShape)
+                                            .background(Color(0xFFF59E0B)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = unreadCount.toString(),
+                                            color = Color(0xFF0F172A),
+                                            fontSize = 9.sp,
+                                            fontWeight = FontWeight.ExtraBold
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilledTonalButton(
-                            onClick = { showTopUpSheet = true },
-                            colors = ButtonDefaults.filledTonalButtonColors(containerColor = Color.White.copy(alpha = 0.2f), contentColor = Color.White),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                            shape = RoundedCornerShape(12.dp)
+
+                    // RelokaPay Wallet Card
+                    Surface(
+                        color = MaterialTheme.colorScheme.surface,
+                        shape = RoundedCornerShape(20.dp),
+                        tonalElevation = 4.dp,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(14.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("Isi Saldo", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Column {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Default.AccountBalanceWallet,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Text(
+                                        text = "RelokaPay",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = RelokaRepository.formatRupiah(state.walletBalance),
+                                    fontSize = 19.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = "${state.relokaPoints} Poin · ${state.web3Wallet.rlkBalance} RLK",
+                                    fontSize = 11.sp,
+                                    color = Color(0xFF059669),
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(
+                                    onClick = { showHistoryDialog = true },
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                    shape = RoundedCornerShape(12.dp)
+                                ) {
+                                    Text("Riwayat", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                }
+                                Button(
+                                    onClick = { showTopUpDialog = true },
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                    shape = RoundedCornerShape(12.dp)
+                                ) {
+                                    Text("Isi Saldo", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
                         }
-                        FilledTonalButton(
-                            onClick = { showHistorySheet = true },
-                            colors = ButtonDefaults.filledTonalButtonColors(containerColor = Color.White.copy(alpha = 0.2f), contentColor = Color.White),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                            shape = RoundedCornerShape(12.dp)
+                    }
+
+                    // Hero Search Bar
+                    Surface(
+                        color = MaterialTheme.colorScheme.surface,
+                        shape = RoundedCornerShape(18.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onStartBooking(ServiceId.KOST, null, currentLocation.id, null, null) }
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Text("Riwayat", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Icon(
+                                Icons.Default.Search,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Mau pindahan ke mana hari ini?",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 13.sp,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = "Prioritas UNMER · Jemput kilat < 8 menit di Malang",
+                                    fontSize = 11.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Surface(
+                                color = Color(0xFFF59E0B),
+                                shape = RoundedCornerShape(10.dp)
+                            ) {
+                                Text(
+                                    text = "Pesan",
+                                    color = Color(0xFF0F172A),
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                )
+                            }
                         }
                     }
                 }
             }
         }
 
-        // Active Order Live Banner
+        // Active Order Mini Banner
         if (activeOrder != null) {
             item {
+                Spacer(modifier = Modifier.height(14.dp))
                 Surface(
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    shape = RoundedCornerShape(18.dp),
                     modifier = Modifier
+                        .padding(horizontal = 16.dp)
                         .fillMaxWidth()
-                        .clickable { onOpenTracking(activeOrder.id) },
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    border = androidx.compose.foundation.BorderStroke(1.dp, RelokaAmber.copy(alpha = 0.45f))
+                        .clickable { onOpenTracking(activeOrder.id) }
                 ) {
                     Row(
                         modifier = Modifier.padding(14.dp),
@@ -184,145 +296,183 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Pesanan Berlangsung · #${activeOrder.id}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondaryContainer)
                             Text(
-                                "${activeOrder.pickup.name.substringBefore(" (")} -> ${activeOrder.dropoff.name.substringBefore(" (")}",
-                                fontSize = 13.sp,
+                                text = "PESANAN AKTIF · #${activeOrder.id}",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                text = activeOrder.status.label,
+                                fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                            Text(
+                                text = "${activeOrder.pickup.area} → ${activeOrder.dropoff.area}",
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
                             )
                         }
-                        Surface(shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.primary) {
-                            Text("Lacak", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
+                        Button(
+                            onClick = { onOpenTracking(activeOrder.id) },
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                        ) {
+                            Text("Lacak", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
             }
         }
 
-        // Hero Search Bar
+        // RelokaAI + Volume Calculator Quick Tools
         item {
-            Surface(
+            Spacer(modifier = Modifier.height(14.dp))
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable {
-                        onStartBooking(ServiceId.KOST, ServiceId.KOST.defaultFleet, state.currentLocation.id, "suhat", "")
-                    },
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surface,
-                shadowElevation = 1.dp
+                    .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Row(
-                    modifier = Modifier.padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                Surface(
+                    color = Color(0xFF0F172A),
+                    shape = RoundedCornerShape(18.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable { onOpenAIScanner() }
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(MaterialTheme.colorScheme.primaryContainer),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Default.Search, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.AutoAwesome,
+                                contentDescription = null,
+                                tint = Color(0xFFFBBF24),
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = "RelokaAI Scan",
+                                color = Color.White,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "Scan foto kamar & pilih armada otomatis",
+                            color = Color(0xFFCBD5E1),
+                            fontSize = 10.sp,
+                            lineHeight = 14.sp
+                        )
                     }
-                    Spacer(Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("Mau pindahan ke mana hari ini?", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                        Text("Cek tarif instan ke seluruh Malang Raya", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(RelokaAmber),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                }
+
+                Surface(
+                    color = MaterialTheme.colorScheme.surface,
+                    shape = RoundedCornerShape(18.dp),
+                    tonalElevation = 2.dp,
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable { onOpenVolumeCalculator() }
+                ) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.Calculate,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = "Hitung Volume",
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "Kalkulator m3: Blind Van vs Pickup",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 10.sp,
+                            lineHeight = 14.sp
+                        )
                     }
                 }
             }
         }
 
-        // Volume Calculator Card
+        // 4 Core Services Grid
         item {
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onOpenVolumeCalculator() },
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.primaryContainer,
-                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f))
+            Spacer(modifier = Modifier.height(18.dp))
+            Text(
+                text = "Layanan Utama RELOKA",
+                fontSize = 15.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.padding(horizontal = 16.dp)
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            Column(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Row(
-                    modifier = Modifier.padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(MaterialTheme.colorScheme.primary),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Default.Calculate, contentDescription = null, tint = Color.White)
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("Bingung pilih Blind Van atau Pickup?", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                        Text("Hitung volume & berat barang otomatis di sini", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    Surface(shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.surface) {
-                        Text("Hitung", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
-                    }
-                }
-            }
-        }
-
-        // Core Services 2x2 Grid
-        item {
-            Text("Layanan Pindahan", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-            Spacer(Modifier.height(10.dp))
-            val services = ServiceId.entries
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                services.chunked(2).forEach { rowItems ->
+                RelokaRepository.services.chunked(2).forEach { rowItems ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         rowItems.forEach { srv ->
+                            val icon = when (srv.id) {
+                                ServiceId.KOST -> Icons.Default.Inventory2
+                                ServiceId.APARTEMEN -> Icons.Default.LocalShipping
+                                ServiceId.BARANG_BESAR -> Icons.Default.Chair
+                                ServiceId.PACKING -> Icons.Default.Build
+                            }
                             Surface(
+                                color = MaterialTheme.colorScheme.surface,
+                                shape = RoundedCornerShape(18.dp),
+                                tonalElevation = 2.dp,
                                 modifier = Modifier
                                     .weight(1f)
                                     .clickable {
-                                        onStartBooking(srv, srv.defaultFleet, state.currentLocation.id, "suhat", "")
-                                    },
-                                shape = RoundedCornerShape(16.dp),
-                                color = MaterialTheme.colorScheme.surface,
-                                shadowElevation = 1.dp
+                                        onStartBooking(srv.id, srv.defaultFleet, currentLocation.id, null, null)
+                                    }
                             ) {
                                 Column(modifier = Modifier.padding(14.dp)) {
-                                    val icon = when (srv) {
-                                        ServiceId.KOST -> Icons.Default.Home
-                                        ServiceId.APARTEMEN -> Icons.Default.Apartment
-                                        ServiceId.BARANG_BESAR -> Icons.Default.LocalShipping
-                                        ServiceId.PACKING -> Icons.Default.Inventory2
-                                    }
                                     Box(
                                         modifier = Modifier
                                             .size(38.dp)
-                                            .clip(RoundedCornerShape(10.dp))
+                                            .clip(RoundedCornerShape(12.dp))
                                             .background(MaterialTheme.colorScheme.primaryContainer),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                                        Icon(
+                                            imageVector = icon,
+                                            contentDescription = srv.title,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(20.dp)
+                                        )
                                     }
-                                    Spacer(Modifier.height(10.dp))
-                                    Text(srv.title, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                                    Text(srv.subtitle, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
-                                    Spacer(Modifier.height(6.dp))
-                                    Text(srv.vehicleLabel, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Text(
+                                        text = srv.title,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 13.sp,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Text(
+                                        text = srv.subtitle,
+                                        fontSize = 11.sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 2
+                                    )
                                 }
                             }
                         }
@@ -333,165 +483,273 @@ fun HomeScreen(
 
         // Promo Carousel
         item {
-            Text("Promo Spesial Malang", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-            Spacer(Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(18.dp))
+            Text(
+                text = "Promo Mahasiswa UNMER & Malang",
+                fontSize = 15.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.padding(horizontal = 16.dp)
+            )
+            Spacer(modifier = Modifier.height(10.dp))
             Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                modifier = Modifier
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                RelokaRepository.promoBanners.forEach { promo ->
+                RelokaRepository.promoBanners.forEachIndexed { idx, promo ->
+                    val bgColors = when (idx) {
+                        0 -> listOf(Color(0xFF1E3A8A), Color(0xFF2563EB))
+                        1 -> listOf(Color(0xFFD97706), Color(0xFFF59E0B))
+                        else -> listOf(Color(0xFF047857), Color(0xFF059669))
+                    }
                     Box(
                         modifier = Modifier
-                            .width(296.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(Brush.linearGradient(listOf(RelokaSlate, Color(0xFF1E3A8A))))
+                            .width(276.dp)
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(Brush.linearGradient(bgColors))
                             .clickable {
-                                onStartBooking(ServiceId.KOST, FleetId.BLIND_VAN, state.currentLocation.id, "suhat", promo.voucherCode)
+                                onStartBooking(ServiceId.KOST, null, currentLocation.id, null, promo.voucherCode)
                             }
                             .padding(16.dp)
                     ) {
-                        Column {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Surface(
+                                color = Color.White.copy(alpha = 0.22f),
+                                shape = RoundedCornerShape(50)
                             ) {
-                                Text(promo.kicker, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = RelokaAmber)
-                                Surface(shape = RoundedCornerShape(6.dp), color = Color.White.copy(alpha = 0.2f)) {
-                                    Text(promo.voucherCode, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
-                                }
+                                Text(
+                                    text = promo.kicker,
+                                    color = Color.White,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                )
                             }
-                            Spacer(Modifier.height(10.dp))
-                            Text(promo.title, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                            Spacer(Modifier.height(4.dp))
-                            Text(promo.subtitle, fontSize = 12.sp, color = Color(0xFFCBD5E1))
+                            Text(
+                                text = promo.title,
+                                color = Color.White,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                            Text(
+                                text = promo.subtitle,
+                                color = Color.White.copy(alpha = 0.9f),
+                                fontSize = 11.sp,
+                                lineHeight = 15.sp
+                            )
                         }
                     }
                 }
             }
         }
 
-        // Popular Routes Malang
+        // Popular Routes in Malang
         item {
-            Text("Rute Populer di Malang", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-        }
-        items(RelokaRepository.popularRoutes) { route ->
-            Surface(
+            Spacer(modifier = Modifier.height(18.dp))
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable {
-                        onStartBooking(ServiceId.KOST, route.recommendedFleet, route.fromId, route.toId, "")
-                    },
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surface,
-                shadowElevation = 1.dp
+                    .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier.padding(14.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("${route.fromLabel} -> ${route.toLabel}", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                        Text("${route.distanceKm} km · ~${route.durationMin} mnt", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text("Mulai dari", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(RelokaRepository.formatRupiah(route.startingPrice), fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
-                    }
+                Text(
+                    text = "Rute Populer di Malang",
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+                TextButton(onClick = onOpenAIChat) {
+                    Text("Tanya RelokaAI", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
             }
-        }
-    }
-
-    // Location Sheet
-    if (showLocationSheet) {
-        ModalBottomSheet(onDismissRequest = { showLocationSheet = false }) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text("Pilih Titik Lokasi Anda", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                Spacer(Modifier.height(10.dp))
-                RelokaRepository.malangLocations.forEach { loc ->
-                    Row(
+            Column(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                RelokaRepository.popularRoutes.forEach { route ->
+                    Surface(
+                        color = MaterialTheme.colorScheme.surface,
+                        shape = RoundedCornerShape(16.dp),
+                        tonalElevation = 1.dp,
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable {
-                                onLocationSelected(loc)
-                                showLocationSheet = false
+                                onStartBooking(
+                                    ServiceId.KOST,
+                                    route.recommendedFleet,
+                                    route.fromId,
+                                    route.toId,
+                                    null
+                                )
                             }
-                            .padding(vertical = 10.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(loc.name, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                            Text(loc.address, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        if (loc.id == state.currentLocation.id) {
-                            Icon(Icons.Default.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                        }
-                    }
-                }
-                Spacer(Modifier.height(16.dp))
-            }
-        }
-    }
-
-    // TopUp Sheet
-    if (showTopUpSheet) {
-        var selectedAmt by remember { mutableIntStateOf(100000) }
-        ModalBottomSheet(onDismissRequest = { showTopUpSheet = false }) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Isi Saldo RelokaPay", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(50000, 100000, 250000).forEach { amt ->
-                        val active = selectedAmt == amt
-                        OutlinedButton(
-                            onClick = { selectedAmt = amt },
-                            modifier = Modifier.weight(1f),
-                            border = androidx.compose.foundation.BorderStroke(1.5.dp, if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant)
+                        Row(
+                            modifier = Modifier.padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text(RelokaRepository.formatRupiah(amt), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "${route.fromLabel} → ${route.toLabel}",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 13.sp,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = "${route.distanceKm} km · ~${route.durationMin} mnt · ${route.recommendedFleet.displayName}",
+                                    fontSize = 11.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Column(horizontalAlignment = Alignment.End) {
+                                Text(
+                                    text = RelokaRepository.formatRupiah(route.startingPrice),
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 13.sp,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                Text(
+                                    text = "Pesan Lagi",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFFD97706)
+                                )
+                            }
                         }
                     }
                 }
-                Button(
-                    onClick = {
-                        onTopUp(selectedAmt)
-                        showTopUpSheet = false
-                    },
-                    modifier = Modifier.fillMaxWidth().height(48.dp),
-                    shape = RoundedCornerShape(14.dp)
-                ) {
-                    Text("Top Up ${RelokaRepository.formatRupiah(selectedAmt)}", fontWeight = FontWeight.Bold)
-                }
-                Spacer(Modifier.height(12.dp))
             }
         }
     }
 
-    // Wallet History Sheet
-    if (showHistorySheet) {
-        ModalBottomSheet(onDismissRequest = { showHistorySheet = false }) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Riwayat RelokaPay", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                state.walletHistory.forEach { tx ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column {
-                            Text(tx.title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
-                            Text(tx.date, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    if (showLocationDialog) {
+        AlertDialog(
+            onDismissRequest = { showLocationDialog = false },
+            title = { Text("Pilih Lokasi Jemput Malang", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    RelokaRepository.malangLocations.forEach { loc ->
+                        Surface(
+                            color = if (loc.id == state.currentLocationId) {
+                                MaterialTheme.colorScheme.primaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.surfaceVariant
+                            },
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    onLocationSelected(loc.id)
+                                    showLocationDialog = false
+                                }
+                        ) {
+                            Column(modifier = Modifier.padding(10.dp)) {
+                                Text(
+                                    text = loc.name,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.sp
+                                )
+                                Text(
+                                    text = loc.area,
+                                    fontSize = 11.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
-                        Text(
-                            text = if (tx.amount >= 0) "+${RelokaRepository.formatRupiah(tx.amount)}" else RelokaRepository.formatRupiah(tx.amount),
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (tx.amount >= 0) RelokaGreen else MaterialTheme.colorScheme.onSurface
-                        )
                     }
                 }
-                Spacer(Modifier.height(16.dp))
+            },
+            confirmButton = {
+                TextButton(onClick = { showLocationDialog = false }) {
+                    Text("Tutup")
+                }
             }
-        }
+        )
+    }
+
+    if (showTopUpDialog) {
+        AlertDialog(
+            onDismissRequest = { showTopUpDialog = false },
+            title = { Text("Isi Saldo RelokaPay", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(50_000L, 100_000L, 250_000L, 500_000L).forEach { nominal ->
+                        Button(
+                            onClick = {
+                                onTopUp(nominal)
+                                showTopUpDialog = false
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text("Top Up ${RelokaRepository.formatRupiah(nominal)}", fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showTopUpDialog = false }) { Text("Batal") }
+            }
+        )
+    }
+
+    if (showHistoryDialog) {
+        AlertDialog(
+            onDismissRequest = { showHistoryDialog = false },
+            title = { Text("Riwayat RelokaPay", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    state.walletTransactions.take(6).forEach { tx ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(tx.title, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                Text(tx.date, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Text(
+                                text = RelokaRepository.formatRupiah(tx.amount),
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 12.sp,
+                                color = if (tx.amount >= 0) Color(0xFF059669) else MaterialTheme.colorScheme.error
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showHistoryDialog = false }) { Text("Tutup") }
+            }
+        )
+    }
+
+    if (showNotifDialog) {
+        AlertDialog(
+            onDismissRequest = { showNotifDialog = false },
+            title = { Text("Notifikasi RELOKA", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    state.notifications.forEach { n ->
+                        Column {
+                            Text(n.title, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            Text(n.body, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(n.time, fontSize = 10.sp, color = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    onMarkNotificationsRead()
+                    showNotifDialog = false
+                }) {
+                    Text("Tandai Dibaca")
+                }
+            }
+        )
     }
 }

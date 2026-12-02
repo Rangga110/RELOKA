@@ -15,6 +15,10 @@ android {
         versionCode = 1
         versionName = "1.0.0"
 
+        val apiBaseUrl = (project.findProperty("RELOKA_API_BASE_URL") as String?)
+            ?: "https://ais-pre-u4mkyosg5gifo5zuvlr7sn-73507837000.asia-northeast1.run.app"
+        buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
+
         vectorDrawables {
             useSupportLibrary = true
         }
@@ -41,6 +45,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     packaging {

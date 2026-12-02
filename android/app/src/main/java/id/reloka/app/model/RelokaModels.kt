@@ -1,6 +1,9 @@
 package id.reloka.app.model
 
-enum class AppMode { USER, DRIVER }
+enum class AppMode {
+    USER,
+    DRIVER
+}
 
 enum class UserTab(val label: String) {
     HOME("Beranda"),
@@ -11,89 +14,42 @@ enum class UserTab(val label: String) {
 
 enum class DriverTab(val label: String) {
     JOBS("Orderan"),
-    EARNINGS("Dompet"),
+    EARNINGS("Pendapatan"),
     CHAT("Chat"),
     PROFILE("Mitra")
 }
 
-enum class ServiceId(
-    val title: String,
-    val subtitle: String,
-    val vehicleLabel: String,
-    val defaultFleet: FleetId,
-    val defaultHelpers: Int,
-    val defaultPacking: Boolean
-) {
-    KOST("Pindahan Kost", "Kardus, koper & meja lipat", "Motor / Blind Van", FleetId.BLIND_VAN, 0, false),
-    APARTEMEN("Pindahan Apartemen", "Kontrakan & unit full isi", "Pickup Bak / Van", FleetId.PICKUP_BAK, 1, false),
-    BARANG_BESAR("Angkut Barang Besar", "Lemari, kulkas & kasur", "Engkel Box / CDE", FleetId.TRUK_ENGKEL, 1, false),
-    PACKING("Jasa Packing & Tenaga", "Kardus, bubble wrap & helper", "Paket Lengkap", FleetId.PICKUP_BAK, 2, true)
+enum class ServiceId(val title: String) {
+    KOST("Pindahan Kost"),
+    APARTEMEN("Pindahan Apartemen"),
+    BARANG_BESAR("Angkut Barang Besar"),
+    PACKING("Jasa Packing & Tenaga")
 }
 
-enum class FleetId(
-    val fleetName: String,
-    val shortName: String,
-    val maxWeight: String,
-    val dimensions: String,
-    val description: String,
-    val basePrice: Int,
-    val perKmRate: Int,
-    val etaMinutes: Int,
-    val capacityM3: Double,
-    val capacityKg: Int
-) {
-    MOTOR_BOX(
-        fleetName = "Motor Box / Kurir",
-        shortName = "Motor Box",
-        maxWeight = "Maks. 50 kg",
-        dimensions = "60 x 50 x 50 cm",
-        description = "Ideal untuk 2-3 kardus pakaian, rice cooker & koper kabin",
-        basePrice = 18000,
-        perKmRate = 2500,
-        etaMinutes = 5,
-        capacityM3 = 0.25,
-        capacityKg = 50
-    ),
-    BLIND_VAN(
-        fleetName = "Blind Van / City Car",
-        shortName = "Blind Van",
-        maxWeight = "Maks. 500 kg",
-        dimensions = "210 x 135 x 120 cm",
-        description = "Muat koper besar, kasur lipat, meja belajar & 6+ kardus aman dari hujan",
-        basePrice = 65000,
-        perKmRate = 4500,
-        etaMinutes = 8,
-        capacityM3 = 3.4,
-        capacityKg = 500
-    ),
-    PICKUP_BAK(
-        fleetName = "Pickup Bak / Box",
-        shortName = "Pickup Bak",
-        maxWeight = "Maks. 1.000 kg",
-        dimensions = "240 x 160 x 140 cm",
-        description = "Muat lemari 2 pintu, kulkas, mesin cuci & kasur springbed Queen",
-        basePrice = 115000,
-        perKmRate = 6500,
-        etaMinutes = 10,
-        capacityM3 = 5.4,
-        capacityKg = 1000
-    ),
-    TRUK_ENGKEL(
-        fleetName = "Truk Engkel (CDE)",
-        shortName = "Truk Engkel",
-        maxWeight = "Maks. 2.000 kg",
-        dimensions = "320 x 175 x 175 cm",
-        description = "Pindahan 1 rumah penuh, sofa set, lemari besar & banyak perabot",
-        basePrice = 240000,
-        perKmRate = 9500,
-        etaMinutes = 15,
-        capacityM3 = 9.8,
-        capacityKg = 2000
-    )
+enum class FleetId(val displayName: String) {
+    MOTOR_BOX("Motor Box / Kurir"),
+    BLIND_VAN("Blind Van / City Car"),
+    PICKUP_BAK("Pickup Bak / Box"),
+    TRUK_ENGKEL("Truk Engkel (CDE)")
+}
+
+enum class FloorOption(val label: String) {
+    LANTAI_1("Lantai 1 (Akses Mudah)"),
+    LANTAI_2("Lantai 2 Tanpa Lift"),
+    LANTAI_3_PLUS("Lantai 3+ Tanpa Lift"),
+    APARTEMEN_LIFT("Apartemen (Ada Lift)")
+}
+
+enum class PaymentMethodId(val label: String, val subtitle: String) {
+    RELOKAPAY("RelokaPay", "Instan & bebas biaya admin"),
+    QRIS("QRIS", "Scan QR semua e-wallet & bank"),
+    EWALLET("GoPay / OVO / DANA", "Hubungkan e-wallet favorit"),
+    VA("Transfer Virtual Account", "BCA / BRI / BNI / Mandiri"),
+    TUNAI("Tunai ke Driver", "Bayar saat barang tiba")
 }
 
 enum class OrderStatus(val label: String) {
-    SEARCHING("Mencari Driver"),
+    SEARCHING("Mencari Mitra Driver"),
     PICKUP("Menuju Lokasi Jemput"),
     LOADING("Proses Muat Barang"),
     TRANSIT("Dalam Perjalanan"),
@@ -101,24 +57,15 @@ enum class OrderStatus(val label: String) {
     SCHEDULED("Terjadwal")
 }
 
-enum class PaymentMethod(val label: String, val subtitle: String) {
-    RELOKAPAY("RelokaPay", "Instan & bebas biaya admin"),
-    QRIS("QRIS", "Scan dari semua aplikasi bank/e-wallet"),
-    EWALLET("GoPay / OVO / DANA", "Hubungkan dompet digital"),
-    VA("Transfer Virtual Account", "BCA, Mandiri, BNI, BRI"),
-    TUNAI("Tunai ke Driver", "Bayar langsung di titik tujuan")
+enum class EscrowStatus {
+    LOCKED,
+    RELEASED
 }
 
-data class MalangLocation(
-    val id: String,
-    val name: String,
-    val area: String,
-    val address: String,
-    val mapX: Float,
-    val mapY: Float,
-    val lat: Double,
-    val lng: Double
-)
+enum class BlockchainNetwork(val label: String, val chainId: Int) {
+    POLYGON_POS("Polygon PoS", 80002),
+    BASE_L2("Base L2", 84532)
+}
 
 data class UserProfile(
     val name: String,
@@ -138,14 +85,47 @@ data class DriverProfile(
     val phone: String
 )
 
+data class MalangLocation(
+    val id: String,
+    val name: String,
+    val area: String,
+    val address: String,
+    val mapX: Float,
+    val mapY: Float,
+    val isPriorityUnmer: Boolean = false
+)
+
+data class FleetOption(
+    val id: FleetId,
+    val name: String,
+    val shortName: String,
+    val maxWeight: String,
+    val dimensions: String,
+    val description: String,
+    val basePrice: Long,
+    val perKmRate: Long,
+    val etaMinutes: Int,
+    val recommendedFor: String
+)
+
+data class ServiceOption(
+    val id: ServiceId,
+    val title: String,
+    val subtitle: String,
+    val vehicleLabel: String,
+    val defaultFleet: FleetId,
+    val defaultPacking: Boolean,
+    val defaultHelpers: Int
+)
+
 data class VoucherItem(
     val code: String,
     val title: String,
     val description: String,
     val isPercent: Boolean,
-    val amount: Int,
-    val maxDiscount: Int?,
-    val minOrder: Int
+    val amount: Long,
+    val maxDiscount: Long? = null,
+    val minOrder: Long = 0L
 )
 
 data class PromoBanner(
@@ -164,8 +144,112 @@ data class PopularRoute(
     val toLabel: String,
     val distanceKm: Double,
     val durationMin: Int,
-    val startingPrice: Int,
+    val startingPrice: Long,
     val recommendedFleet: FleetId
+)
+
+data class ManifestChecklistItem(
+    val item: String,
+    val condition: String = "Baik & Utuh",
+    val verified: Boolean = true
+)
+
+data class OrderRecord(
+    val id: String,
+    val createdAt: String,
+    val scheduledFor: String? = null,
+    val serviceId: ServiceId,
+    val fleetId: FleetId,
+    val pickup: MalangLocation,
+    val dropoff: MalangLocation,
+    val pickupFloor: FloorOption,
+    val dropoffFloor: FloorOption,
+    val distanceKm: Double,
+    val durationMin: Int,
+    val helpersCount: Int,
+    val packingBundle: Boolean,
+    val insurance: Boolean,
+    val cargoItems: List<String>,
+    val cargoPhotoAttached: Boolean,
+    val driverNotes: String,
+    val voucherCode: String? = null,
+    val discountAmount: Long = 0L,
+    val paymentMethod: PaymentMethodId,
+    val baseFare: Long,
+    val distanceFare: Long,
+    val addonsFare: Long,
+    val totalPrice: Long,
+    val status: OrderStatus,
+    val driver: DriverProfile,
+    val rating: Int? = null,
+    val tipAmount: Long = 0L,
+    val reviewTags: List<String> = emptyList(),
+    // RelokaChain (Blockchain / Web3 Trust Layer)
+    val escrowProtected: Boolean = true,
+    val escrowStatus: EscrowStatus = EscrowStatus.LOCKED,
+    val escrowTxHash: String = "",
+    val escrowContractAddress: String = "0x71C9E4a8B2109F4dC32e89A2184c92F09A4F",
+    val escrowNetwork: BlockchainNetwork = BlockchainNetwork.POLYGON_POS,
+    val escrowBlockNumber: Long = 64819512L,
+    val escrowLockedAt: String = "",
+    val escrowReleasedAt: String? = null,
+    val manifestHash: String? = null,
+    val manifestTimestamp: String? = null,
+    val manifestChecklist: List<ManifestChecklistItem> = emptyList(),
+    val rlkEarned: Int = 25
+)
+
+enum class ChatSender {
+    USER,
+    DRIVER,
+    SYSTEM
+}
+
+data class ChatMessage(
+    val id: String,
+    val sender: ChatSender,
+    val text: String,
+    val timestamp: String
+)
+
+data class ChatThread(
+    val id: String,
+    val name: String,
+    val role: String,
+    val plate: String? = null,
+    val online: Boolean = true,
+    val unread: Int = 0,
+    val messages: List<ChatMessage>
+)
+
+enum class WalletTxType {
+    TOPUP,
+    PAYMENT,
+    CASHBACK
+}
+
+data class WalletTransaction(
+    val id: String,
+    val title: String,
+    val date: String,
+    val amount: Long,
+    val type: WalletTxType
+)
+
+data class NotificationItem(
+    val id: String,
+    val title: String,
+    val body: String,
+    val time: String,
+    val unread: Boolean = true
+)
+
+data class SavedAddress(
+    val id: String,
+    val label: String,
+    val locationId: String,
+    val detail: String,
+    val floor: FloorOption
 )
 
 data class CargoVolumeItem(
@@ -183,79 +267,128 @@ data class VolumeRecommendation(
     val totalVolumeM3: Double,
     val totalWeightKg: Int,
     val totalItems: Int,
+    val capacityM3: Double,
+    val capacityKg: Int,
     val fillPercent: Int,
     val reason: String,
-    val selectedChips: List<String>
+    val selectedChipNames: List<String>
 )
 
-data class PricingBreakdown(
-    val baseFare: Int,
-    val distanceFare: Int,
-    val addonsFare: Int,
-    val subtotal: Int,
-    val discountAmount: Int,
-    val totalPrice: Int,
-    val appliedVoucher: VoucherItem?
-)
-
-data class OrderRecord(
+data class AIDetectedObject(
     val id: String,
-    val createdAt: String,
-    val scheduledFor: String? = null,
+    val label: String,
+    val confidence: Int,
+    val qtyLabel: String,
+    val volumeM3: Double,
+    val weightKg: Int,
+    val boxLeftPct: Float,
+    val boxTopPct: Float,
+    val boxWidthPct: Float,
+    val boxHeightPct: Float
+)
+
+data class AIRoomPreset(
+    val id: String,
+    val title: String,
+    val subtitle: String,
+    val recommendedFleet: FleetId,
+    val totalVolumeM3: Double,
+    val totalWeightKg: Int,
+    val aiSummary: String,
+    val quantities: Map<String, Int>,
+    val cargoChips: List<String>,
+    val detections: List<AIDetectedObject>
+)
+
+data class AIRouteInsight(
+    val headline: String,
+    val trafficNote: String,
+    val weatherNote: String,
+    val recommendedFleet: FleetId,
+    val recommendedSchedule: String,
+    val riskLevel: String
+)
+
+data class Web3WalletState(
+    val connected: Boolean = false,
+    val provider: String? = null,
+    val address: String? = null,
+    val network: BlockchainNetwork = BlockchainNetwork.POLYGON_POS,
+    val rlkBalance: Int = 145
+)
+
+data class AIChatMessage(
+    val id: String,
+    val isUser: Boolean,
+    val text: String,
+    val actionLabel: String? = null,
+    val actionType: String = "none"
+)
+
+data class BookingPrefill(
+    val serviceId: ServiceId = ServiceId.KOST,
+    val fleetId: FleetId? = null,
+    val pickupId: String? = null,
+    val dropoffId: String? = null,
+    val voucherCode: String? = null,
+    val cargoChips: List<String>? = null
+)
+
+data class BookingConfirmPayload(
     val serviceId: ServiceId,
     val fleetId: FleetId,
     val pickup: MalangLocation,
     val dropoff: MalangLocation,
-    val pickupFloor: String,
-    val dropoffFloor: String,
+    val pickupFloor: FloorOption,
+    val dropoffFloor: FloorOption,
     val distanceKm: Double,
     val durationMin: Int,
     val helpersCount: Int,
     val packingBundle: Boolean,
     val insurance: Boolean,
     val cargoItems: List<String>,
+    val cargoPhotoAttached: Boolean,
     val driverNotes: String,
-    val voucherCode: String? = null,
-    val discountAmount: Int = 0,
-    val paymentMethod: PaymentMethod,
-    val baseFare: Int,
-    val distanceFare: Int,
-    val addonsFare: Int,
-    val totalPrice: Int,
-    val status: OrderStatus,
-    val driver: DriverProfile,
-    val rating: Int? = null,
-    val tipAmount: Int? = null
+    val voucherCode: String?,
+    val discountAmount: Long,
+    val paymentMethod: PaymentMethodId,
+    val baseFare: Long,
+    val distanceFare: Long,
+    val addonsFare: Long,
+    val totalPrice: Long,
+    val escrowProtected: Boolean,
+    val escrowNetwork: BlockchainNetwork
 )
 
-enum class ChatSender { USER, DRIVER, SYSTEM }
-
-data class ChatMessage(
-    val id: String,
-    val sender: ChatSender,
-    val text: String,
-    val timestamp: String
-)
-
-data class ChatThread(
-    val id: String,
-    val name: String,
-    val role: String,
-    val unread: Int,
-    val messages: List<ChatMessage>
-)
-
-data class WalletTransaction(
-    val id: String,
-    val title: String,
-    val date: String,
-    val amount: Int
-)
-
-data class SavedAddress(
-    val id: String,
-    val label: String,
-    val locationId: String,
-    val detail: String,
-    val floor: String
+data class RelokaUiState(
+    val appMode: AppMode = AppMode.USER,
+    val isDarkMode: Boolean = false,
+    val activeUserTab: UserTab = UserTab.HOME,
+    val activeDriverTab: DriverTab = DriverTab.JOBS,
+    val currentLocationId: String = "unmer",
+    val walletBalance: Long = 250_000L,
+    val relokaPoints: Int = 1250,
+    val userProfile: UserProfile,
+    val driverProfile: DriverProfile,
+    val driverOnline: Boolean = true,
+    val driverBalance: Long = 845_000L,
+    val orders: List<OrderRecord>,
+    val chatThreads: List<ChatThread>,
+    val activeChatThreadId: String? = null,
+    val walletTransactions: List<WalletTransaction>,
+    val notifications: List<NotificationItem>,
+    val savedAddresses: List<SavedAddress>,
+    val volumeQuantities: Map<String, Int> = emptyMap(),
+    val web3Wallet: Web3WalletState = Web3WalletState(),
+    val isBookingOpen: Boolean = false,
+    val bookingPrefill: BookingPrefill = BookingPrefill(),
+    val isVolumeCalcOpen: Boolean = false,
+    val isAIScannerOpen: Boolean = false,
+    val isAIChatOpen: Boolean = false,
+    val aiChatMessages: List<AIChatMessage> = emptyList(),
+    val trackingOrderId: String? = null,
+    val toastMessage: String? = null,
+    val serverUrl: String = "",
+    val serverPaired: Boolean = false,
+    val isSyncingServer: Boolean = false
 )

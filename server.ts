@@ -2,7 +2,12 @@ import 'dotenv/config';
 import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { requireAuth, type AuthRequest } from './src/middleware/auth.ts';
+import {
+  exchangeMobilePairingCode,
+  issueMobilePairingCode,
+  requireAuth,
+  type AuthRequest,
+} from './src/middleware/auth.ts';
 import {
   addSavedAddressInDb,
   appendChatMessageInDb,
@@ -60,6 +65,29 @@ async function startServer() {
   // Health check endpoint (non-DB diagnostic)
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true, service: 'reloka-api' });
+  });
+
+  // Generate 6-digit single-use pairing code for Android Studio app
+  app.post('/api/mobile/link-code', requireAuth, (req: AuthRequest, res) => {
+    const result = issueMobilePairingCode({
+      uid: req.user!.uid,
+      email: req.user!.email,
+      name: req.user!.name,
+      picture: req.user!.picture,
+    });
+    res.json(result);
+  });
+
+  // Exchange 6-digit pairing code for a signed Bearer token for Android client
+  app.post('/api/mobile/exchange-code', (req, res) => {
+    const code = String(req.body?.code || '').trim();
+    const exchanged = exchangeMobilePairingCode(code);
+    if (!exchanged) {
+      return res.status(401).json({
+        error: 'Kode hubung tidak valid atau sudah kedaluwarsa. Buat ulang di web RELOKA.',
+      });
+    }
+    res.json(exchanged);
   });
 
   // Bootstrap all user data from PostgreSQL (auto-creates & seeds on first login)

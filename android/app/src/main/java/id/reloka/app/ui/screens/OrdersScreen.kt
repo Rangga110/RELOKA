@@ -9,15 +9,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.reloka.app.data.RelokaRepository
-import id.reloka.app.model.FleetId
-import id.reloka.app.model.OrderRecord
-import id.reloka.app.model.OrderStatus
-import id.reloka.app.model.ServiceId
-import id.reloka.app.ui.theme.*
+import id.reloka.app.model.*
 
 @Composable
 fun OrdersScreen(
@@ -26,81 +23,143 @@ fun OrdersScreen(
     onRebookOrder: (ServiceId, FleetId, String, String) -> Unit,
     onCancelScheduled: (String) -> Unit
 ) {
-    var selectedTab by remember { mutableIntStateOf(0) } // 0: Berlangsung, 1: Riwayat, 2: Terjadwal
+    var selectedTab by remember { mutableIntStateOf(0) }
+    val tabs = listOf("Berlangsung", "Riwayat", "Terjadwal")
 
-    val activeOrders = orders.filter {
-        it.status == OrderStatus.SEARCHING || it.status == OrderStatus.PICKUP ||
-            it.status == OrderStatus.LOADING || it.status == OrderStatus.TRANSIT
-    }
-    val completedOrders = orders.filter { it.status == OrderStatus.COMPLETED }
-    val scheduledOrders = orders.filter { it.status == OrderStatus.SCHEDULED }
-
-    val list = when (selectedTab) {
-        0 -> activeOrders
-        1 -> completedOrders
-        else -> scheduledOrders
+    val filtered = remember(orders, selectedTab) {
+        when (selectedTab) {
+            0 -> orders.filter { it.status in listOf(OrderStatus.SEARCHING, OrderStatus.PICKUP, OrderStatus.LOADING, OrderStatus.TRANSIT) }
+            1 -> orders.filter { it.status == OrderStatus.COMPLETED }
+            else -> orders.filter { it.status == OrderStatus.SCHEDULED }
+        }
     }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .padding(16.dp)
+            .padding(top = 16.dp)
     ) {
-        Text("Pesanan Saya", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onSurface)
-        Text("Pantau pindahan berlangsung, jadwal, dan riwayat struk", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            text = "Pesanan Saya",
+            fontSize = 20.sp,
+            fontWeight = FontWeight.ExtraBold,
+            modifier = Modifier.padding(horizontal = 16.dp)
+        )
+        Spacer(modifier = Modifier.height(12.dp))
 
-        Spacer(Modifier.height(14.dp))
-
-        TabRow(
-            selectedTabIndex = selectedTab,
-            containerColor = MaterialTheme.colorScheme.surface,
-            contentColor = MaterialTheme.colorScheme.primary
-        ) {
-            Tab(selected = selectedTab == 0, onClick = { selectedTab = 0 }, text = { Text("Berlangsung (${activeOrders.size})", fontSize = 11.sp) })
-            Tab(selected = selectedTab == 1, onClick = { selectedTab = 1 }, text = { Text("Riwayat (${completedOrders.size})", fontSize = 11.sp) })
-            Tab(selected = selectedTab == 2, onClick = { selectedTab = 2 }, text = { Text("Terjadwal (${scheduledOrders.size})", fontSize = 11.sp) })
+        TabRow(selectedTabIndex = selectedTab) {
+            tabs.forEachIndexed { index, title ->
+                Tab(
+                    selected = selectedTab == index,
+                    onClick = { selectedTab = index },
+                    text = { Text(title, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+                )
+            }
         }
 
-        Spacer(Modifier.height(14.dp))
-
-        if (list.isEmpty()) {
-            Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Belum ada pesanan di kategori ini", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                    Text("Pesanan yang kamu buat di Beranda akan muncul di sini.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+        if (filtered.isEmpty()) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(
+                    text = "Belum ada pesanan pada kategori ${tabs[selectedTab]}.",
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         } else {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                items(list) { order ->
-                    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface, shadowElevation = 1.dp) {
+            LazyColumn(
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                items(filtered, key = { it.id }) { order ->
+                    Surface(
+                        color = MaterialTheme.colorScheme.surface,
+                        shape = RoundedCornerShape(18.dp),
+                        tonalElevation = 2.dp,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("#${order.id} · ${order.fleetId.shortName}", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text(order.status.label, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                            }
-                            Text("${order.pickup.name} -> ${order.dropoff.name}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                            Text(order.scheduledFor ?: "${order.createdAt} · ${order.distanceKm} km", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            HorizontalDivider()
                             Row(
-                                Modifier.fillMaxWidth(),
+                                modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(RelokaRepository.formatRupiah(order.totalPrice), fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onSurface)
+                                Text(
+                                    text = "#${order.id} · ${order.fleetId.displayName}",
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                Surface(
+                                    color = MaterialTheme.colorScheme.primaryContainer,
+                                    shape = RoundedCornerShape(50)
+                                ) {
+                                    Text(
+                                        text = order.status.label,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                    )
+                                }
+                            }
+
+                            Text(
+                                text = "${order.pickup.name} → ${order.dropoff.name}",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp
+                            )
+                            Text(
+                                text = "${order.createdAt} · ${order.distanceKm} km · ${order.paymentMethod.label}",
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            if (order.escrowProtected) {
+                                Text(
+                                    text = "RelokaChain Escrow ${if (order.escrowStatus == EscrowStatus.RELEASED) "Cair (RELEASED)" else "Terkunci (LOCKED)"}",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF059669)
+                                )
+                            }
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = RelokaRepository.formatRupiah(order.totalPrice),
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 15.sp
+                                )
+
                                 when (order.status) {
-                                    OrderStatus.COMPLETED -> Button(onClick = { onRebookOrder(order.serviceId, order.fleetId, order.pickup.id, order.dropoff.id) }) {
-                                        Text("Pesan Lagi", fontSize = 12.sp)
+                                    OrderStatus.COMPLETED -> {
+                                        Button(
+                                            onClick = {
+                                                onRebookOrder(order.serviceId, order.fleetId, order.pickup.id, order.dropoff.id)
+                                            },
+                                            shape = RoundedCornerShape(12.dp)
+                                        ) {
+                                            Text("Pesan Lagi", fontSize = 12.sp)
+                                        }
                                     }
-                                    OrderStatus.SCHEDULED -> OutlinedButton(onClick = { onCancelScheduled(order.id) }) {
-                                        Text("Batalkan", fontSize = 12.sp, color = RelokaRed)
+                                    OrderStatus.SCHEDULED -> {
+                                        OutlinedButton(
+                                            onClick = { onCancelScheduled(order.id) },
+                                            shape = RoundedCornerShape(12.dp)
+                                        ) {
+                                            Text("Batalkan Jadwal", fontSize = 12.sp)
+                                        }
                                     }
-                                    else -> Button(
-                                        onClick = { onTrackOrder(order.id) },
-                                        colors = ButtonDefaults.buttonColors(containerColor = RelokaAmber)
-                                    ) {
-                                        Text("Lacak Live", fontSize = 12.sp)
+                                    else -> {
+                                        Button(
+                                            onClick = { onTrackOrder(order.id) },
+                                            shape = RoundedCornerShape(12.dp)
+                                        ) {
+                                            Text("Live Tracking", fontSize = 12.sp)
+                                        }
                                     }
                                 }
                             }

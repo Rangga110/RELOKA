@@ -18,6 +18,7 @@ import {
   VoucherItem,
   WalletTransaction,
 } from '../types/reloka';
+import { CLIENT_ENV } from '../lib/env';
 
 export const USER_AVATAR_URL = '/src/assets/images/reloka_user_avatar_1796146986234.jpg';
 export const DRIVER_BUDI_AVATAR_URL = '/src/assets/images/reloka_driver_budi_1796146986005.jpg';
@@ -25,7 +26,7 @@ export const PROMO_STUDENT_IMG = '/src/assets/images/reloka_promo_student_179614
 export const PROMO_PACKING_IMG = '/src/assets/images/reloka_promo_packing_1796146984992.jpg';
 export const ROOM_KOST_SCAN_IMG = '/src/assets/images/reloka_room_kost_1796148645334.jpg';
 export const ROOM_KONTRAKAN_SCAN_IMG = '/src/assets/images/reloka_room_kontrakan_1796148646127.jpg';
-export const ESCROW_CONTRACT_ADDRESS = '0x71C9E4a8B2109F4dC32e89A2184c92F09A4F';
+export const ESCROW_CONTRACT_ADDRESS = CLIENT_ENV.escrowContractAddress;
 
 export const MALANG_LOCATIONS: MalangLocation[] = [
   {

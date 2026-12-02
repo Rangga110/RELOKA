@@ -1,10 +1,9 @@
 package id.reloka.app.ui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -12,16 +11,14 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import id.reloka.app.model.SavedAddress
-import id.reloka.app.model.UserProfile
-import id.reloka.app.ui.theme.*
-import id.reloka.app.viewmodel.RelokaUiState
+import id.reloka.app.data.RelokaRepository
+import id.reloka.app.model.*
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileScreen(
     state: RelokaUiState,
@@ -32,52 +29,63 @@ fun ProfileScreen(
     onAddAddress: (SavedAddress) -> Unit,
     onDeleteAddress: (String) -> Unit,
     onBookFromAddress: (String) -> Unit,
-    onOpenSupportChat: () -> Unit
+    onOpenSupportChat: () -> Unit,
+    onConnectWeb3: (String) -> Unit = {},
+    onDisconnectWeb3: () -> Unit = {},
+    onSwitchWeb3Network: (BlockchainNetwork) -> Unit = {},
+    onRedeemRlk: (Int) -> Unit = {},
+    onConnectServer: (String, String) -> Unit = { _, _ -> },
+    onDisconnectServer: () -> Unit = {}
 ) {
-    var showEditSheet by remember { mutableStateOf(false) }
-    var showAddAddrSheet by remember { mutableStateOf(false) }
+    var showEditDialog by remember { mutableStateOf(false) }
+    var showAddAddressDialog by remember { mutableStateOf(false) }
+    var showServerDialog by remember { mutableStateOf(false) }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+        contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 96.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // User Profile Card + Edit Profile Button
+        // User Profile Header Card
         item {
-            Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface, shadowElevation = 1.dp) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+            Surface(color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(20.dp), tonalElevation = 2.dp, modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Box(
-                            modifier = Modifier.size(56.dp).background(RelokaBlue, RoundedCornerShape(16.dp)),
+                            modifier = Modifier
+                                .size(52.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.primaryContainer),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(state.userProfile.name.take(2).uppercase(), color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
+                            Icon(Icons.Default.Person, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                         }
-                        Spacer(Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(state.userProfile.name, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onSurface)
-                            Text(state.userProfile.email, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(state.userProfile.phone, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(state.userProfile.name, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
+                            Text(state.userProfile.campusOrJob, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("${state.userProfile.email} · ${state.userProfile.phone}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        OutlinedButton(onClick = { showEditSheet = true }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)) {
-                            Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(14.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("Edit", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        IconButton(onClick = { showEditDialog = true }) {
+                            Icon(Icons.Default.Edit, contentDescription = "Edit Profil")
                         }
                     }
 
-                    Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.primaryContainer) {
-                        Row(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.School, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                            Spacer(Modifier.width(10.dp))
-                            Column {
+                    if (state.userProfile.ktmVerified) {
+                        Surface(color = Color(0xFFECFDF5), shape = RoundedCornerShape(50)) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Icon(Icons.Default.Verified, contentDescription = null, tint = Color(0xFF059669), modifier = Modifier.size(16.dp))
                                 Text(
-                                    if (state.userProfile.ktmVerified) "Verifikasi KTM Mahasiswa Malang – Aktif" else "Akun Reguler",
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                    text = "Verifikasi KTM Mahasiswa UNMER Malang – Aktif (Prioritas)",
+                                    color = Color(0xFF065F46),
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold
                                 )
-                                Text("${state.userProfile.campusOrJob} · ID ${state.userProfile.nimOrId}", fontSize = 11.sp, color = MaterialTheme.colorScheme.primary)
                             }
                         }
                     }
@@ -85,79 +93,92 @@ fun ProfileScreen(
             }
         }
 
-        // Mode Tampilan (Terang / Gelap)
+        // Mode Switcher & Dark Mode
         item {
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surface,
-                shadowElevation = 1.dp
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                        Box(
-                            modifier = Modifier
-                                .size(42.dp)
-                                .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = if (state.isDarkMode) Icons.Default.DarkMode else Icons.Default.LightMode,
-                                contentDescription = null,
-                                tint = RelokaAmber
-                            )
-                        }
-                        Spacer(Modifier.width(12.dp))
+            Surface(color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(18.dp), tonalElevation = 1.dp, modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Column {
-                            Text(
-                                "Mode Tampilan: ${if (state.isDarkMode) "Gelap" else "Terang"}",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                if (state.isDarkMode) "Nyaman di mata saat malam hari" else "Tampilan cerah & kontras tinggi",
-                                fontSize = 11.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            Text("Tampilan Mode Gelap", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            Text(if (state.isDarkMode) "Aktif" else "Nonaktif (Mode Terang)", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
+                        Switch(checked = state.isDarkMode, onCheckedChange = { onToggleDarkMode() })
                     }
-                    Switch(checked = state.isDarkMode, onCheckedChange = { onToggleDarkMode() })
+
+                    Button(
+                        onClick = onSwitchToDriverMode,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Icon(Icons.Default.LocalShipping, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Beralih ke Mode Mitra Driver RELOKA", fontWeight = FontWeight.Bold)
+                    }
                 }
             }
         }
 
-        // Toggle Mode Mitra Driver Card
+        // Reloka Web3 Wallet Card
         item {
-            Surface(
-                modifier = Modifier.fillMaxWidth().clickable { onSwitchToDriverMode() },
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surface,
-                shadowElevation = 1.dp
-            ) {
-                Row(
-                    modifier = Modifier.padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                        Box(
-                            modifier = Modifier.size(42.dp).background(RelokaSlate, RoundedCornerShape(12.dp)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(Icons.Default.LocalShipping, contentDescription = null, tint = Color.White)
-                        }
-                        Spacer(Modifier.width(12.dp))
+            Surface(color = Color(0xFF0F172A), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Column {
-                            Text("Beralih ke Mode Mitra Driver", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                            Text("Simulasi terima order & update rute driver", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("RelokaChain Web3 Wallet", color = Color(0xFF34D399), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                            Text("${state.web3Wallet.rlkBalance} RLK Token", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                        }
+                        OutlinedButton(onClick = { onRedeemRlk(50) }, shape = RoundedCornerShape(12.dp)) {
+                            Text("Tukar 50 RLK", color = Color(0xFFFBBF24), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
                     }
-                    Surface(shape = RoundedCornerShape(10.dp), color = RelokaAmber) {
-                        Text("Buka", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        BlockchainNetwork.entries.forEach { net ->
+                            FilterChip(
+                                selected = state.web3Wallet.network == net,
+                                onClick = { onSwitchWeb3Network(net) },
+                                label = { Text(net.label, fontSize = 11.sp) }
+                            )
+                        }
+                    }
+
+                    if (state.web3Wallet.connected) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                "${state.web3Wallet.provider} · ${state.web3Wallet.address}",
+                                color = Color(0xFFCBD5E1),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            TextButton(onClick = onDisconnectWeb3) {
+                                Text("Putuskan", color = Color(0xFFF87171), fontSize = 11.sp)
+                            }
+                        }
+                    } else {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = { onConnectWeb3("MetaMask") },
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Text("MetaMask", fontSize = 12.sp)
+                            }
+                            OutlinedButton(
+                                onClick = { onConnectWeb3("WalletConnect") },
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Text("WalletConnect", color = Color.White, fontSize = 12.sp)
+                            }
+                        }
                     }
                 }
             }
@@ -165,21 +186,18 @@ fun ProfileScreen(
 
         // RelokaPoints
         item {
-            Surface(shape = RoundedCornerShape(16.dp), color = RelokaSlate) {
+            Surface(color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(18.dp), tonalElevation = 1.dp, modifier = Modifier.fillMaxWidth()) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    modifier = Modifier.padding(14.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column {
-                        Text("RelokaPoints · Penjelajah Malang", fontSize = 12.sp, color = Color(0xFFCBD5E1))
-                        Text("${state.relokaPoints} Poin", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+                        Text("RelokaPoints Loyalty", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text("${state.relokaPoints} Poin tersedia", fontSize = 12.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                     }
-                    Button(
-                        onClick = { onRedeemPoints(500) },
-                        colors = ButtonDefaults.buttonColors(containerColor = RelokaAmber, contentColor = RelokaSlate)
-                    ) {
-                        Text("Tukar 500 Poin", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Button(onClick = { onRedeemPoints(500) }, shape = RoundedCornerShape(12.dp)) {
+                        Text("Tukar 500 Poin", fontSize = 11.sp)
                     }
                 }
             }
@@ -187,28 +205,66 @@ fun ProfileScreen(
 
         // Saved Addresses
         item {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("Alamat Tersimpan", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                TextButton(onClick = { showAddAddrSheet = true }) {
-                    Text("+ Tambah", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Surface(color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(18.dp), tonalElevation = 1.dp, modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Alamat Tersimpan", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        TextButton(onClick = { showAddAddressDialog = true }) {
+                            Text("+ Tambah", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    state.savedAddresses.forEach { addr ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(addr.label, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                Text("${addr.detail} (${addr.floor.label})", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Row {
+                                TextButton(onClick = { onBookFromAddress(addr.locationId) }) {
+                                    Text("Pesan", fontSize = 11.sp)
+                                }
+                                IconButton(onClick = { onDeleteAddress(addr.id) }) {
+                                    Icon(Icons.Default.Delete, contentDescription = "Hapus", modifier = Modifier.size(18.dp))
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
-        items(state.savedAddresses) { addr ->
-            Surface(
-                modifier = Modifier.fillMaxWidth().clickable { onBookFromAddress(addr.locationId) },
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surface
-            ) {
-                Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.LocationOn, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                    Spacer(Modifier.width(10.dp))
+
+        // Sinkronisasi Akun Server RELOKA
+        item {
+            Surface(color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(18.dp), tonalElevation = 1.dp, modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.padding(14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(addr.label, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                        Text("${addr.detail} · ${addr.floor}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Sinkronisasi Akun Server", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text(
+                            text = if (state.serverPaired) "Akun tersinkron ke server RELOKA" else "Hubungkan dengan kode 6-digit dari web RELOKA",
+                            fontSize = 11.sp,
+                            color = if (state.serverPaired) Color(0xFF059669) else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
-                    IconButton(onClick = { onDeleteAddress(addr.id) }) {
-                        Icon(Icons.Default.DeleteOutline, contentDescription = "Hapus", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (state.serverPaired) {
+                        TextButton(onClick = onDisconnectServer) {
+                            Text("Putuskan", color = MaterialTheme.colorScheme.error, fontSize = 11.sp)
+                        }
+                    } else {
+                        Button(onClick = { showServerDialog = true }, shape = RoundedCornerShape(12.dp)) {
+                            Text(if (state.isSyncingServer) "..." else "Hubungkan", fontSize = 11.sp)
+                        }
                     }
                 }
             }
@@ -216,74 +272,152 @@ fun ProfileScreen(
 
         // Help Center
         item {
-            Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().clickable { onOpenSupportChat() }.padding(16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("Pusat Bantuan & Chat CS", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                    Text("Chat CS", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                }
+            OutlinedButton(
+                onClick = onOpenSupportChat,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Icon(Icons.Default.HelpOutline, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Pusat Bantuan RelokaCare Malang")
             }
         }
     }
 
-    if (showEditSheet) {
+    if (showServerDialog) {
+        var urlInput by remember { mutableStateOf(state.serverUrl) }
+        var codeInput by remember { mutableStateOf("") }
+
+        AlertDialog(
+            onDismissRequest = { showServerDialog = false },
+            title = { Text("Hubungkan ke Server RELOKA", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "Buka tab Akun di web RELOKA, klik 'Buat Kode', lalu masukkan kode 6-digit di bawah ini.",
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FilterChip(
+                            selected = "ais-pre-" in urlInput,
+                            onClick = { urlInput = "https://ais-pre-u4mkyosg5gifo5zuvlr7sn-73507837000.asia-northeast1.run.app" },
+                            label = { Text("Server Cloud", fontSize = 10.sp) }
+                        )
+                        FilterChip(
+                            selected = "10.0.2.2" in urlInput,
+                            onClick = { urlInput = "http://10.0.2.2:3000" },
+                            label = { Text("Emulator Lokal", fontSize = 10.sp) }
+                        )
+                    }
+                    OutlinedTextField(
+                        value = urlInput,
+                        onValueChange = { urlInput = it },
+                        label = { Text("URL Server") },
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = codeInput,
+                        onValueChange = { codeInput = it.filter { ch -> ch.isDigit() }.take(6) },
+                        label = { Text("Kode Hubung 6-Digit") },
+                        placeholder = { Text("123456") },
+                        singleLine = true
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = codeInput.length == 6 && urlInput.isNotBlank(),
+                    onClick = {
+                        onConnectServer(urlInput, codeInput)
+                        showServerDialog = false
+                    }
+                ) {
+                    Text("Hubungkan")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showServerDialog = false }) { Text("Batal") }
+            }
+        )
+    }
+
+    if (showEditDialog) {
         var name by remember { mutableStateOf(state.userProfile.name) }
         var email by remember { mutableStateOf(state.userProfile.email) }
         var phone by remember { mutableStateOf(state.userProfile.phone) }
         var campus by remember { mutableStateOf(state.userProfile.campusOrJob) }
         var nim by remember { mutableStateOf(state.userProfile.nimOrId) }
-        var ktm by remember { mutableStateOf(state.userProfile.ktmVerified) }
 
-        ModalBottomSheet(onDismissRequest = { showEditSheet = false }) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Edit Profil Akun", fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Nama Lengkap") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(value = email, onValueChange = { email = it }, label = { Text("Email") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(value = phone, onValueChange = { phone = it }, label = { Text("No. HP") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(value = campus, onValueChange = { campus = it }, label = { Text("Kampus / Instansi") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(value = nim, onValueChange = { nim = it }, label = { Text("NIM / ID") }, modifier = Modifier.fillMaxWidth())
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("Verifikasi KTM Aktif", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                    Switch(checked = ktm, onCheckedChange = { ktm = it })
+        AlertDialog(
+            onDismissRequest = { showEditDialog = false },
+            title = { Text("Edit Profil Pengguna", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Nama Lengkap") }, singleLine = true)
+                    OutlinedTextField(value = email, onValueChange = { email = it }, label = { Text("Email") }, singleLine = true)
+                    OutlinedTextField(value = phone, onValueChange = { phone = it }, label = { Text("No. WhatsApp") }, singleLine = true)
+                    OutlinedTextField(value = campus, onValueChange = { campus = it }, label = { Text("Kampus / Instansi") }, singleLine = true)
+                    OutlinedTextField(value = nim, onValueChange = { nim = it }, label = { Text("NIM / ID") }, singleLine = true)
                 }
-                Button(
-                    onClick = {
-                        onUpdateProfile(UserProfile(name, email, phone, campus, nim, ktm))
-                        showEditSheet = false
-                    },
-                    modifier = Modifier.fillMaxWidth().height(48.dp)
-                ) {
-                    Text("Simpan Perubahan Profil", fontWeight = FontWeight.Bold)
+            },
+            confirmButton = {
+                Button(onClick = {
+                    onUpdateProfile(
+                        state.userProfile.copy(
+                            name = name.ifBlank { state.userProfile.name },
+                            email = email.ifBlank { state.userProfile.email },
+                            phone = phone.ifBlank { state.userProfile.phone },
+                            campusOrJob = campus.ifBlank { state.userProfile.campusOrJob },
+                            nimOrId = nim.ifBlank { state.userProfile.nimOrId }
+                        )
+                    )
+                    showEditDialog = false
+                }) {
+                    Text("Simpan")
                 }
-                Spacer(Modifier.height(12.dp))
+            },
+            dismissButton = {
+                TextButton(onClick = { showEditDialog = false }) { Text("Batal") }
             }
-        }
+        )
     }
 
-    if (showAddAddrSheet) {
+    if (showAddAddressDialog) {
         var label by remember { mutableStateOf("") }
         var detail by remember { mutableStateOf("") }
-        ModalBottomSheet(onDismissRequest = { showAddAddrSheet = false }) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Tambah Alamat Tersimpan", fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                OutlinedTextField(value = label, onValueChange = { label = it }, label = { Text("Label Alamat") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(value = detail, onValueChange = { detail = it }, label = { Text("Detail Jalan / Gang") }, modifier = Modifier.fillMaxWidth())
-                Button(
-                    onClick = {
-                        if (label.isNotBlank() && detail.isNotBlank()) {
-                            onAddAddress(SavedAddress("addr-${System.currentTimeMillis()}", label, "sumbersari", detail, "Lantai 1 (Akses Mudah)"))
-                            showAddAddrSheet = false
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth().height(48.dp)
-                ) {
-                    Text("Simpan Alamat", fontWeight = FontWeight.Bold)
+        var locId by remember { mutableStateOf("unmer") }
+
+        AlertDialog(
+            onDismissRequest = { showAddAddressDialog = false },
+            title = { Text("Tambah Alamat Malang", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(value = label, onValueChange = { label = it }, label = { Text("Label (misal: Kost Dieng)") }, singleLine = true)
+                    OutlinedTextField(value = detail, onValueChange = { detail = it }, label = { Text("Detail Alamat") })
                 }
-                Spacer(Modifier.height(12.dp))
+            },
+            confirmButton = {
+                Button(onClick = {
+                    if (label.isNotBlank() && detail.isNotBlank()) {
+                        onAddAddress(
+                            SavedAddress(
+                                id = "addr-${System.currentTimeMillis()}",
+                                label = label.trim(),
+                                locationId = locId,
+                                detail = detail.trim(),
+                                floor = FloorOption.LANTAI_1
+                            )
+                        )
+                        showAddAddressDialog = false
+                    }
+                }) {
+                    Text("Simpan")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAddAddressDialog = false }) { Text("Batal") }
             }
-        }
+        )
     }
 }

@@ -11,6 +11,8 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -51,6 +53,29 @@ fun RelokaRootApp(viewModel: RelokaViewModel = viewModel()) {
 
     RelokaTheme(darkTheme = state.isDarkMode) {
         when {
+            state.isAIScannerOpen -> {
+                RelokaAIScannerSheet(
+                    onApplyResult = { fleet, quantities, chips ->
+                        viewModel.applyAIScanRecommendation(fleet, quantities, chips)
+                    },
+                    onClose = { viewModel.closeAIScanner() }
+                )
+            }
+            state.isAIChatOpen -> {
+                RelokaAIChatSheet(
+                    messages = state.aiChatMessages,
+                    onSendPrompt = { viewModel.sendAIChatMessage(it) },
+                    onAction = { actionType ->
+                        viewModel.closeAIChat()
+                        when (actionType) {
+                            "scanner" -> viewModel.openAIScanner()
+                            "book_pickup" -> viewModel.openBooking(ServiceId.APARTEMEN, FleetId.PICKUP_BAK, "unmer")
+                            "book_unmer" -> viewModel.openBooking(ServiceId.KOST, FleetId.BLIND_VAN, "unmer", "suhat", "UNMERHEMAT")
+                        }
+                    },
+                    onClose = { viewModel.closeAIChat() }
+                )
+            }
             state.isVolumeCalcOpen -> {
                 VolumeCalculatorSheet(
                     initialQuantities = state.volumeQuantities,
@@ -64,6 +89,7 @@ fun RelokaRootApp(viewModel: RelokaViewModel = viewModel()) {
                 BookingFlowSheet(
                     state = state,
                     onOpenVolumeCalculator = { viewModel.openVolumeCalculator() },
+                    onOpenAIScanner = { viewModel.openAIScanner() },
                     onConfirmOrder = { viewModel.confirmOrder(it) },
                     onClose = { viewModel.closeBooking() }
                 )
@@ -73,6 +99,7 @@ fun RelokaRootApp(viewModel: RelokaViewModel = viewModel()) {
                     order = trackingOrder,
                     onUpdateStatus = { id, st -> viewModel.updateOrderStatus(id, st) },
                     onCompleteWithReview = { id, rating, tip -> viewModel.completeOrderWithReview(id, rating, tip) },
+                    onSaveManifest = { id, checklist -> viewModel.saveOrderManifest(id, checklist) },
                     onOpenChatWithDriver = {
                         viewModel.closeTracking()
                         viewModel.selectUserTab(UserTab.CHAT)
@@ -85,6 +112,17 @@ fun RelokaRootApp(viewModel: RelokaViewModel = viewModel()) {
                 Scaffold(
                     containerColor = MaterialTheme.colorScheme.background,
                     snackbarHost = { SnackbarHost(snackbarHostState) },
+                    floatingActionButton = {
+                        if (state.appMode == AppMode.USER && state.activeChatThreadId == null) {
+                            ExtendedFloatingActionButton(
+                                onClick = { viewModel.openAIChat() },
+                                containerColor = Color(0xFF0F172A),
+                                contentColor = Color.White,
+                                icon = { Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = Color(0xFFFBBF24)) },
+                                text = { Text("Tanya RelokaAI", fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+                            )
+                        }
+                    },
                     bottomBar = {
                         val hideNav = state.appMode == AppMode.USER &&
                             state.activeUserTab == UserTab.CHAT &&
@@ -165,7 +203,10 @@ fun RelokaRootApp(viewModel: RelokaViewModel = viewModel()) {
                                         viewModel.openBooking(srv, fleet, pId, dId, voucher)
                                     },
                                     onOpenVolumeCalculator = { viewModel.openVolumeCalculator() },
-                                    onOpenTracking = { viewModel.openTracking(it) }
+                                    onOpenAIScanner = { viewModel.openAIScanner() },
+                                    onOpenAIChat = { viewModel.openAIChat() },
+                                    onOpenTracking = { viewModel.openTracking(it) },
+                                    onMarkNotificationsRead = { viewModel.markAllNotificationsRead() }
                                 )
                                 UserTab.ORDERS -> OrdersScreen(
                                     orders = state.orders,
@@ -193,7 +234,13 @@ fun RelokaRootApp(viewModel: RelokaViewModel = viewModel()) {
                                     onOpenSupportChat = {
                                         viewModel.selectUserTab(UserTab.CHAT)
                                         viewModel.selectChatThread("thread-cs")
-                                    }
+                                    },
+                                    onConnectWeb3 = { viewModel.connectWeb3Wallet(it) },
+                                    onDisconnectWeb3 = { viewModel.disconnectWeb3Wallet() },
+                                    onSwitchWeb3Network = { viewModel.switchWeb3Network(it) },
+                                    onRedeemRlk = { viewModel.redeemRlkTokens(it) },
+                                    onConnectServer = { url, code -> viewModel.connectAndSyncWithServer(url, code) },
+                                    onDisconnectServer = { viewModel.disconnectServerSession() }
                                 )
                             }
                         }

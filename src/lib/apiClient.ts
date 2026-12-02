@@ -1,4 +1,5 @@
 import { auth } from './firebase';
+import { CLIENT_ENV } from './env';
 
 export async function apiFetch<T>(url: string, options: RequestInit = {}): Promise<T> {
   const user = auth.currentUser;
@@ -13,7 +14,12 @@ export async function apiFetch<T>(url: string, options: RequestInit = {}): Promi
     headers.set('Content-Type', 'application/json');
   }
 
-  const response = await fetch(url, {
+  const targetUrl =
+    url.startsWith('http://') || url.startsWith('https://')
+      ? url
+      : `${CLIENT_ENV.apiBaseUrl}${url}`;
+
+  const response = await fetch(targetUrl, {
     ...options,
     headers,
   });

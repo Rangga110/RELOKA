@@ -19,8 +19,12 @@ import {
   Link2,
   ShieldCheck,
   LogOut,
+  Smartphone,
+  Copy,
+  Check,
 } from 'lucide-react';
 import { FLOOR_OPTIONS, MALANG_LOCATIONS } from '../data/relokaData';
+import { apiFetch } from '../lib/apiClient';
 import {
   BlockchainNetwork,
   FloorOption,
@@ -115,6 +119,21 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   const [newLocationId, setNewLocationId] = useState('unmer');
   const [newDetail, setNewDetail] = useState('');
   const [newFloor, setNewFloor] = useState<FloorOption>('Lantai 1 (Akses Mudah)');
+  const [androidCode, setAndroidCode] = useState<string>('');
+  const [androidCodeLoading, setAndroidCodeLoading] = useState(false);
+  const [copiedUrl, setCopiedUrl] = useState(false);
+
+  const handleGenerateAndroidCode = async () => {
+    setAndroidCodeLoading(true);
+    try {
+      const res = await apiFetch<{ code: string }>('/api/mobile/link-code', { method: 'POST' });
+      setAndroidCode(res.code);
+    } catch {
+      setAndroidCode('');
+    } finally {
+      setAndroidCodeLoading(false);
+    }
+  };
 
   const openEditProfileModal = () => {
     setEditName(userProfile.name);
@@ -506,6 +525,60 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             );
           })}
         </div>
+      </section>
+
+      {/* Connect Android Studio App */}
+      <section className="rounded-2xl bg-white dark:bg-slate-900 p-4 shadow-sm border border-slate-100 dark:border-slate-800 space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Smartphone className="h-4 w-4 text-[#2563EB] dark:text-blue-400" />
+            <div>
+              <h2 className="text-sm font-bold text-[#0F172A] dark:text-slate-100">Hubungkan ke Android Studio</h2>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                Sinkronkan akun & database server ke aplikasi Kotlin Android
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={handleGenerateAndroidCode}
+            disabled={androidCodeLoading}
+            className="rounded-xl bg-[#2563EB] px-3 py-1.5 text-[11px] font-bold text-white disabled:opacity-60"
+          >
+            {androidCodeLoading ? 'Membuat...' : 'Buat Kode'}
+          </button>
+        </div>
+
+        <div className="flex items-center justify-between rounded-xl bg-slate-50 dark:bg-slate-800/70 px-3 py-2 text-[11px]">
+          <span className="font-mono-code truncate text-slate-600 dark:text-slate-300">
+            {typeof window !== 'undefined' ? window.location.origin : ''}
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              if (typeof window !== 'undefined' && navigator.clipboard) {
+                navigator.clipboard.writeText(window.location.origin).catch(() => {});
+                setCopiedUrl(true);
+                setTimeout(() => setCopiedUrl(false), 1500);
+              }
+            }}
+            className="ml-2 flex items-center gap-1 font-bold text-[#2563EB] dark:text-blue-400 shrink-0"
+          >
+            {copiedUrl ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
+            Salin URL
+          </button>
+        </div>
+
+        {androidCode && (
+          <div className="rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50/70 dark:bg-blue-950/40 p-3 text-center">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Kode Hubung 6-Digit (Berlaku 10 Menit)
+            </p>
+            <p className="font-mono-code mt-1 text-2xl font-extrabold tracking-[0.35em] text-[#2563EB] dark:text-blue-400">
+              {androidCode}
+            </p>
+          </div>
+        )}
       </section>
 
       {onSignOut && (

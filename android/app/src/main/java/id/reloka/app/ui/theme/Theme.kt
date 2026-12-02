@@ -1,55 +1,68 @@
 package id.reloka.app.ui.theme
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 
 val RelokaBlue = Color(0xFF2563EB)
-val RelokaBlueDark = Color(0xFF1E40AF)
+val RelokaBlueDark = Color(0xFF1D4ED8)
 val RelokaAmber = Color(0xFFF59E0B)
+val RelokaEmerald = Color(0xFF059669)
+val RelokaBgLight = Color(0xFFF8FAFC)
 val RelokaSlate = Color(0xFF0F172A)
-val RelokaMuted = Color(0xFF64748B)
-val RelokaBg = Color(0xFFF8FAFC)
-val RelokaWhite = Color(0xFFFFFFFF)
-val RelokaGreen = Color(0xFF10B981)
-val RelokaRed = Color(0xFFE11D48)
+val RelokaBgDark = Color(0xFF0B1120)
+val RelokaSurfaceDark = Color(0xFF111827)
+val RelokaCardDark = Color(0xFF1E293B)
 
-private val RelokaLightColorScheme = lightColorScheme(
+private val LightColorScheme = lightColorScheme(
     primary = RelokaBlue,
-    onPrimary = RelokaWhite,
-    primaryContainer = Color(0xFFEFF6FF),
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFDBEAFE),
     onPrimaryContainer = RelokaBlueDark,
     secondary = RelokaAmber,
-    onSecondary = RelokaSlate,
-    secondaryContainer = Color(0xFFFFFBEB),
-    onSecondaryContainer = Color(0xFFB45309),
-    background = RelokaBg,
+    onSecondary = Color(0xFF0F172A),
+    secondaryContainer = Color(0xFFFEF3C7),
+    onSecondaryContainer = Color(0xFF92400E),
+    tertiary = RelokaEmerald,
+    background = RelokaBgLight,
     onBackground = RelokaSlate,
-    surface = RelokaWhite,
+    surface = Color.White,
     onSurface = RelokaSlate,
     surfaceVariant = Color(0xFFF1F5F9),
-    onSurfaceVariant = RelokaMuted,
-    outlineVariant = Color(0xFFE2E8F0)
+    onSurfaceVariant = Color(0xFF475569),
+    outline = Color(0xFFE2E8F0)
 )
 
-private val RelokaDarkColorScheme = darkColorScheme(
-    primary = Color(0xFF3B82F6),
-    onPrimary = RelokaWhite,
-    primaryContainer = Color(0xFF172554),
-    onPrimaryContainer = Color(0xFF93C5FD),
+private val DarkColorScheme = darkColorScheme(
+    primary = Color(0xFF60A5FA),
+    onPrimary = Color(0xFF0F172A),
+    primaryContainer = Color(0xFF1E3A8A),
+    onPrimaryContainer = Color(0xFFDBEAFE),
     secondary = RelokaAmber,
-    onSecondary = RelokaSlate,
-    secondaryContainer = Color(0xFF451A03),
-    onSecondaryContainer = Color(0xFFFCD34D),
-    background = Color(0xFF020617),
-    onBackground = Color(0xFFF1F5F9),
-    surface = Color(0xFF0F172A),
-    onSurface = Color(0xFFF1F5F9),
-    surfaceVariant = Color(0xFF1E293B),
-    onSurfaceVariant = Color(0xFF94A3B8),
-    outlineVariant = Color(0xFF334155)
+    onSecondary = Color(0xFF0F172A),
+    secondaryContainer = Color(0xFF78350F),
+    onSecondaryContainer = Color(0xFFFEF3C7),
+    tertiary = Color(0xFF34D399),
+    background = RelokaBgDark,
+    onBackground = Color(0xFFF8FAFC),
+    surface = RelokaSurfaceDark,
+    onSurface = Color(0xFFF8FAFC),
+    surfaceVariant = RelokaCardDark,
+    onSurfaceVariant = Color(0xFFCBD5E1),
+    outline = Color(0xFF334155)
+)
+
+private val RelokaTypography = Typography(
+    titleLarge = TextStyle(fontWeight = FontWeight.ExtraBold, fontSize = 20.sp),
+    titleMedium = TextStyle(fontWeight = FontWeight.Bold, fontSize = 16.sp),
+    bodyMedium = TextStyle(fontWeight = FontWeight.Normal, fontSize = 14.sp),
+    labelMedium = TextStyle(fontWeight = FontWeight.Bold, fontSize = 12.sp)
 )
 
 @Composable
@@ -58,7 +71,8 @@ fun RelokaTheme(
     content: @Composable () -> Unit
 ) {
     MaterialTheme(
-        colorScheme = if (darkTheme) RelokaDarkColorScheme else RelokaLightColorScheme,
+        colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme,
+        typography = RelokaTypography,
         content = content
     )
 }
